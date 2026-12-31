@@ -1,0 +1,8 @@
+{
+  "content": {
+    "name": "Example Room"
+  },
+  "sender": "@alice:example.org",
+  "state_key": "",
+  "type": "m.room.name"
+}

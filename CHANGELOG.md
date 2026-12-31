@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Client-Server event types in `event` (`Event`, `StrippedState`, unsigned fields, size-limit checks) and `store.EventStore` with an in-memory `store.Memory` for sync tokens, room state, timelines, account data, and membership.
 - Module `github.com/IMetZach/matcha` (`go 1.27`, no toolchain line), identifier types and unpadded base64 in `id`, and an HTTP client in `api` with Bearer-only tokens, typed Matrix errors, `M_LIMIT_EXCEEDED` retries, and a transaction ID helper.
 - Well-known homeserver discovery with 30x redirects and 404 fallback, plus `/versions` and `/capabilities`.
 - CI workflow on Ubuntu: gofmt, go.mod directive, vet, test, race, cgo-off, and offline build. macOS runners are omitted.

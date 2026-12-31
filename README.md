@@ -4,7 +4,7 @@ Matcha is a pure-Go, cgo-free Matrix client library, written from scratch.
 
 It is the planned Matrix backend for a protocol-neutral chat layer in [LibNuri](https://github.com/IMetZach/LibNuri) and for Bento, a future unified XMPP+Matrix client that replaces NuriX and NuriMat.
 
-Phase 01 covers identifier types, the HTTP client, homeserver discovery, API versions, capabilities, and authentication on the legacy and OAuth 2.0 APIs. Matrix specification coverage is in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). That roadmap targets Matrix specification [v1.20](https://spec.matrix.org/v1.20/). Delivery phases through Planned-for-v1 and Later coverage are in [docs/plans/build-plan.md](docs/plans/build-plan.md).
+Phase 01 covers identifier types, the HTTP client, homeserver discovery, API versions, capabilities, and authentication on the legacy and OAuth 2.0 APIs. Phase 02 starts with Client-Server event types and an in-memory event store. Matrix specification coverage is in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). That roadmap targets Matrix specification [v1.20](https://spec.matrix.org/v1.20/). Delivery phases through Planned-for-v1 and Later coverage are in [docs/plans/build-plan.md](docs/plans/build-plan.md).
 
 ```bash
 GOTOOLCHAIN=local CGO_ENABLED=0 go test ./...
