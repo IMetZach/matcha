@@ -38,6 +38,8 @@ const (
 	TypeKeyVerificationAccept  = "m.key.verification.accept"
 	TypeKeyVerificationKey     = "m.key.verification.key"
 	TypeKeyVerificationMAC     = "m.key.verification.mac"
+	TypeSecretRequest          = "m.secret.request"
+	TypeSecretSend             = "m.secret.send"
 )
 
 // Message msgtypes used by in-room key verification.

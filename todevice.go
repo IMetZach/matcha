@@ -205,6 +205,9 @@ func (c *Client) processToDevice(ctx context.Context, events []event.Event) erro
 			if err := c.handleToDeviceVerification(ctx, plain); err != nil {
 				c.noteToDeviceErr(err)
 			}
+			if err := c.handleSecretToDevice(ctx, plain); err != nil {
+				c.noteToDeviceErr(err)
+			}
 			c.noteToDevice(plain)
 			continue
 		}
@@ -221,6 +224,9 @@ func (c *Client) processToDevice(ctx context.Context, events []event.Event) erro
 			c.noteToDeviceErr(err)
 		}
 		if err := c.handleToDeviceVerification(ctx, plain); err != nil {
+			c.noteToDeviceErr(err)
+		}
+		if err := c.handleSecretToDevice(ctx, plain); err != nil {
 			c.noteToDeviceErr(err)
 		}
 		c.noteToDevice(plain)

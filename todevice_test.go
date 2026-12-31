@@ -3,8 +3,10 @@ package matcha
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -27,21 +29,23 @@ type e2eDevice struct {
 }
 
 type e2eHS struct {
-	mu      sync.Mutex
-	devices map[string]*e2eDevice
-	byUser  map[string]map[string]*e2eDevice
-	master  map[string]json.RawMessage
-	self    map[string]json.RawMessage
-	userSig map[string]json.RawMessage
+	mu          sync.Mutex
+	devices     map[string]*e2eDevice
+	byUser      map[string]map[string]*e2eDevice
+	master      map[string]json.RawMessage
+	self        map[string]json.RawMessage
+	userSig     map[string]json.RawMessage
+	accountData map[string]map[string]json.RawMessage
 }
 
 func newE2EHS() *e2eHS {
 	return &e2eHS{
-		devices: map[string]*e2eDevice{},
-		byUser:  map[string]map[string]*e2eDevice{},
-		master:  map[string]json.RawMessage{},
-		self:    map[string]json.RawMessage{},
-		userSig: map[string]json.RawMessage{},
+		devices:     map[string]*e2eDevice{},
+		byUser:      map[string]map[string]*e2eDevice{},
+		master:      map[string]json.RawMessage{},
+		self:        map[string]json.RawMessage{},
+		userSig:     map[string]json.RawMessage{},
+		accountData: map[string]map[string]json.RawMessage{},
 	}
 }
 
@@ -234,6 +238,33 @@ func (h *e2eHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_, _ = w.Write([]byte(`{}`))
+	case strings.Contains(r.URL.Path, "/account_data/"):
+		parts := strings.Split(r.URL.Path, "/")
+		// /_matrix/client/v3/user/{user}/account_data/{type}
+		user := parts[5]
+		if decoded, err := url.PathUnescape(user); err == nil {
+			user = decoded
+		}
+		typ := parts[len(parts)-1]
+		if decoded, err := url.PathUnescape(typ); err == nil {
+			typ = decoded
+		}
+		if h.accountData[user] == nil {
+			h.accountData[user] = map[string]json.RawMessage{}
+		}
+		if r.Method == http.MethodPut {
+			body, _ := io.ReadAll(r.Body)
+			h.accountData[user][typ] = append(json.RawMessage(nil), body...)
+			_, _ = w.Write([]byte(`{}`))
+			return
+		}
+		raw, ok := h.accountData[user][typ]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+			return
+		}
+		_, _ = w.Write(raw)
 	case r.URL.Path == "/_matrix/client/v3/sync":
 		inbox := dev.inbox
 		dev.inbox = nil
