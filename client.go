@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/IMetZach/matcha/api"
+	"github.com/IMetZach/matcha/crypto"
 	"github.com/IMetZach/matcha/id"
 	"github.com/IMetZach/matcha/media"
 	"github.com/IMetZach/matcha/store"
@@ -22,6 +23,7 @@ type Client struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	store   store.EventStore
+	crypto  crypto.Store
 	ephem   ephemeralState
 }
 
@@ -58,12 +60,17 @@ func New(opts Options) (*Client, error) {
 	if st == nil {
 		st = store.NewMemory()
 	}
+	cs := opts.CryptoStore
+	if cs == nil {
+		cs = crypto.NewMemoryStore()
+	}
 	return &Client{
 		api:    apiClient,
 		opts:   opts,
 		ctx:    ctx,
 		cancel: cancel,
 		store:  st,
+		crypto: cs,
 		ephem: ephemeralState{
 			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
 			typing:       map[id.RoomID][]id.UserID{},
@@ -104,6 +111,9 @@ func (c *Client) API() *api.Client { return c.api }
 
 // Store returns the event store used by this client.
 func (c *Client) Store() store.EventStore { return c.store }
+
+// CryptoStore returns the crypto store used by this client.
+func (c *Client) CryptoStore() crypto.Store { return c.crypto }
 
 // Media returns an authenticated content-repository client.
 func (c *Client) Media() *media.Client { return media.New(c.api) }

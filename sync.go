@@ -142,6 +142,9 @@ func (c *Client) applySync(ctx context.Context, since string, resp *api.SyncResp
 			return err
 		}
 	}
+	if err := c.applyDeviceLists(ctx, resp.DeviceLists); err != nil {
+		return err
+	}
 	for roomID, room := range resp.Rooms.Join {
 		if err := c.applyJoined(ctx, id.RoomID(roomID), room, since, userID, opts); err != nil {
 			return err
