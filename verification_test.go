@@ -119,6 +119,9 @@ func TestToDeviceVerificationFramework(t *testing.T) {
 	if _, err := alice.QueryKeys(ctx, map[id.UserID][]id.DeviceID{"@bob:example.org": nil}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := bob.QueryKeys(ctx, map[id.UserID][]id.DeviceID{"@alice:example.org": nil}); err != nil {
+		t.Fatal(err)
+	}
 
 	req, err := alice.RequestVerificationToDevice(ctx, "@bob:example.org", "BOB")
 	if err != nil {
@@ -143,29 +146,113 @@ func TestToDeviceVerificationFramework(t *testing.T) {
 	if err := alice.StartVerification(ctx, req.ID, crypto.MethodSAS); err != nil {
 		t.Fatal(err)
 	}
+	for i := 0; i < 6; i++ {
+		if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	as := alice.VerificationByID(req.ID)
+	bs := bob.VerificationByID(req.ID)
+	if as.SAS == nil || !as.SAS.HaveSAS || bs.SAS == nil || !bs.SAS.HaveSAS {
+		t.Fatalf("SAS not ready alice=%+v bob=%+v errs=%v %v", as.SAS, bs.SAS, alice.ToDeviceErrors(), bob.ToDeviceErrors())
+	}
+	if as.SAS.Decimal != bs.SAS.Decimal {
+		t.Fatalf("decimal mismatch %v %v", as.SAS.Decimal, bs.SAS.Decimal)
+	}
+	if err := alice.ConfirmSAS(ctx, req.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := bob.ConfirmSAS(ctx, req.ID); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 4; i++ {
+		if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !alice.VerificationByID(req.ID).SAS.Verified || !bob.VerificationByID(req.ID).SAS.Verified {
+		t.Fatalf("not verified alice=%+v bob=%+v", alice.VerificationByID(req.ID), bob.VerificationByID(req.ID))
+	}
+}
+
+func TestInRoomSASEmoji(t *testing.T) {
+	hs := newVerifyHS()
+	hs.add("@alice:example.org", "ALICE", "alice-tok")
+	hs.add("@bob:example.org", "BOB", "bob-tok")
+	srv := httptest.NewServer(hs)
+	defer srv.Close()
+	alice := e2eClient(t, srv.URL, "@alice:example.org", "ALICE", "alice-tok")
+	defer alice.Close()
+	bob := e2eClient(t, srv.URL, "@bob:example.org", "BOB", "bob-tok")
+	defer bob.Close()
+	ctx := context.Background()
+	if _, err := alice.UploadKeys(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.UploadKeys(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.QueryKeys(ctx, map[id.UserID][]id.DeviceID{"@bob:example.org": nil}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.QueryKeys(ctx, map[id.UserID][]id.DeviceID{"@alice:example.org": nil}); err != nil {
+		t.Fatal(err)
+	}
+	room := id.RoomID("!sas:example.org")
+	req, err := alice.RequestVerificationInRoom(ctx, room, "@bob:example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
 		t.Fatal(err)
 	}
-	if bob.VerificationByID(req.ID).Phase != crypto.PhaseStarted {
-		t.Fatalf("bob phase %s", bob.VerificationByID(req.ID).Phase)
-	}
-	if err := alice.FinishVerification(ctx, req.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := bob.FinishVerification(ctx, req.ID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+	if err := bob.AcceptVerification(ctx, req.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
 		t.Fatal(err)
 	}
-	if alice.VerificationByID(req.ID).Phase != crypto.PhaseDone {
-		t.Fatalf("alice done phase %s", alice.VerificationByID(req.ID).Phase)
+	if err := bob.StartVerification(ctx, req.ID, crypto.MethodSAS); err != nil {
+		t.Fatal(err)
 	}
-	if bob.VerificationByID(req.ID).Phase != crypto.PhaseDone {
-		t.Fatalf("bob done phase %s", bob.VerificationByID(req.ID).Phase)
+	for i := 0; i < 8; i++ {
+		if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	as := alice.VerificationByID(req.ID)
+	bs := bob.VerificationByID(req.ID)
+	if as.SAS == nil || !as.SAS.HaveSAS || bs.SAS == nil || !bs.SAS.HaveSAS {
+		t.Fatalf("in-room SAS missing alice=%+v bob=%+v", as, bs)
+	}
+	if len(as.SAS.Emoji) != 7 || as.SAS.Emoji[0] != bs.SAS.Emoji[0] {
+		t.Fatalf("emoji %+v %+v", as.SAS.Emoji, bs.SAS.Emoji)
+	}
+	if err := alice.ConfirmSAS(ctx, req.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := bob.ConfirmSAS(ctx, req.ID); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 4; i++ {
+		if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !alice.VerificationByID(req.ID).SAS.Verified || !bob.VerificationByID(req.ID).SAS.Verified {
+		t.Fatalf("in-room SAS not verified")
 	}
 }
 
