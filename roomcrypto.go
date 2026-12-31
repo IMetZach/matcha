@@ -43,6 +43,7 @@ type inboundRoom struct {
 	senderKey       string
 	claimedEd25519  string
 	forwardingChain []string
+	forwarded       bool
 }
 
 type outboundPickle struct {
@@ -58,6 +59,7 @@ type inboundPickle struct {
 	SenderKey       string   `json:"sender_key,omitempty"`
 	ClaimedEd25519  string   `json:"claimed_ed25519,omitempty"`
 	ForwardingChain []string `json:"forwarding_chain,omitempty"`
+	Forwarded       bool     `json:"forwarded,omitempty"`
 }
 
 func newMegolmState() megolmState {
@@ -372,7 +374,7 @@ func (c *Client) shareRoomKey(ctx context.Context, roomID id.RoomID, out *outbou
 	return c.saveOutbound(ctx, roomID, out)
 }
 
-func (c *Client) handleRoomKey(ctx context.Context, sender id.UserID, content json.RawMessage, encrypted bool) error {
+func (c *Client) handleRoomKey(ctx context.Context, sender id.UserID, senderKey string, content json.RawMessage, encrypted bool) error {
 	if !encrypted {
 		return &crypto.DecryptError{Sender: string(sender), Reason: "room key not received over Olm"}
 	}
@@ -396,13 +398,12 @@ func (c *Client) handleRoomKey(ctx context.Context, sender id.UserID, content js
 		return fmt.Errorf("matcha: room key session_id mismatch")
 	}
 	roomID := id.RoomID(body.RoomID)
-	rec := &inboundRoom{sess: in}
+	rec := &inboundRoom{sess: in, senderKey: senderKey}
 	if cached, err := c.crypto.DeviceKeys(ctx, sender); err == nil {
 		for _, dk := range cached {
-			if dk.Ed25519 != "" {
-				// Prefer the device whose Curve25519 we can match later.
+			if senderKey != "" && dk.Curve25519 == senderKey {
 				rec.claimedEd25519 = dk.Ed25519
-				rec.senderKey = dk.Curve25519
+				break
 			}
 		}
 	}
@@ -471,6 +472,8 @@ func (c *Client) decryptRoomEvent(ctx context.Context, ev event.Event) (event.Ev
 			w := withheld
 			derr.Withheld = &w
 			derr.Reason = "withheld megolm session"
+		} else if content.SessionID != "" {
+			_ = c.RequestRoomKey(ctx, roomID, content.SessionID, "")
 		}
 		return event.Event{}, derr
 	}
@@ -725,6 +728,7 @@ func (c *Client) saveInbound(ctx context.Context, roomID id.RoomID, rec *inbound
 		SenderKey:       rec.senderKey,
 		ClaimedEd25519:  rec.claimedEd25519,
 		ForwardingChain: rec.forwardingChain,
+		Forwarded:       rec.forwarded,
 	})
 	if err != nil {
 		return err
@@ -768,5 +772,6 @@ func (c *Client) unpickleInbound(blob []byte) (*inboundRoom, error) {
 		senderKey:       snap.SenderKey,
 		claimedEd25519:  snap.ClaimedEd25519,
 		forwardingChain: snap.ForwardingChain,
+		forwarded:       snap.Forwarded,
 	}, nil
 }

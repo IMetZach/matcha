@@ -191,7 +191,7 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| E2EE module overview | [End-to-End Encryption](https://spec.matrix.org/v1.20/client-server-api/#end-to-end-encryption) | Planned for v1 | `m.room.encryption` and Megolm room events work. Withheld keys land with key requests. |
+| E2EE module overview | [End-to-End Encryption](https://spec.matrix.org/v1.20/client-server-api/#end-to-end-encryption) | Implemented | `m.room.encryption`, Megolm room events, and withheld keys. Cross-signing trust policy lands in Phase 06. |
 | Recommended client behaviour | [Recommended client behaviour](https://spec.matrix.org/v1.20/client-server-api/#recommended-client-behaviour) | Planned for v1 | Cross-sign devices; prefer not to send room keys to unverified devices. |
 | Key distribution | [Key Distribution](https://spec.matrix.org/v1.20/client-server-api/#key-distribution) | Implemented | `/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`. Device-key and one-time-key signatures are verified. |
 | Device keys | [Key algorithms](https://spec.matrix.org/v1.20/client-server-api/#key-algorithms) | Implemented | Ed25519 and Curve25519 identity keys, generated locally and uploaded as signed `device_keys`. |
@@ -199,9 +199,9 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | Olm ratchet | [Olm: A Cryptographic Ratchet](https://spec.matrix.org/v1.20/olm-megolm/olm/) | Implemented | Pure-Go Olm v1 double ratchet, pre-key and normal messages. |
 | Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Implemented | Encrypted to-device events; `/sync` decrypts them or reports `crypto.DecryptError`. Accounts and sessions pickle to `crypto.FileStore`. |
 | Megolm ratchet | [Megolm group ratchet](https://spec.matrix.org/v1.20/olm-megolm/megolm/) | Implemented | Pure-Go Megolm v1 sessions, share/export, replay protection, and pickling. Room encrypt/decrypt lands with Megolm messaging. |
-| Megolm messaging | [`m.megolm.v1.aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#mmegolmv1aes-sha2) | Implemented | Encrypt and decrypt room events; rotate sessions; share `m.room_key` over Olm. Key requests and withheld keys land next. |
-| Key sharing between devices | [Sharing keys between devices](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-devices) | Planned for v1 | `m.room_key`, `m.room_key_request`, `m.forwarded_room_key`. |
-| Withheld keys | [Reporting that decryption keys are withheld](https://spec.matrix.org/v1.20/client-server-api/#reporting-that-decryption-keys-are-withheld) | Planned for v1 | `m.room_key.withheld`. |
+| Megolm messaging | [`m.megolm.v1.aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#mmegolmv1aes-sha2) | Implemented | Encrypt and decrypt room events; rotate sessions; share `m.room_key` over Olm. |
+| Key sharing between devices | [Sharing keys between devices](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-devices) | Implemented | `m.room_key`, `m.room_key_request`, and same-user `m.forwarded_room_key`. Device verification of the requesting device lands in Phase 06. |
+| Withheld keys | [Reporting that decryption keys are withheld](https://spec.matrix.org/v1.20/client-server-api/#reporting-that-decryption-keys-are-withheld) | Implemented | `m.room_key.withheld` surfaces as `crypto.DecryptError` with `Withheld` set. |
 | Key verification framework | [Device verification](https://spec.matrix.org/v1.20/client-server-api/#device-verification) | Planned for v1 | In-room and to-device verification messages. |
 | SAS verification | [Short Authentication String (SAS) verification](https://spec.matrix.org/v1.20/client-server-api/#short-authentication-string-sas-verification) | Planned for v1 | Decimal and emoji SAS. |
 | QR code verification | [QR code format](https://spec.matrix.org/v1.20/client-server-api/#qr-code-format) | Later | Useful on devices with cameras; SAS covers v1. |
