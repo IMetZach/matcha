@@ -246,6 +246,9 @@ func (c *Client) clearCrypto() {
 	c.sessionsLoaded = map[string]bool{}
 	c.sessionMu.Unlock()
 	c.clearMegolm()
+	c.mu.Lock()
+	c.verify = crypto.NewVerificationManager()
+	c.mu.Unlock()
 }
 
 func (c *Client) applyDeviceLists(ctx context.Context, lists api.DeviceLists) error {

@@ -27,6 +27,22 @@ const (
 	TypeRoomKeyRequest    = "m.room_key_request"
 	TypeForwardedRoomKey  = "m.forwarded_room_key"
 	TypeRoomKeyWithheld   = "m.room_key.withheld"
+
+	// Key verification framework event types (to-device, and in-room
+	// except the request, which is an m.room.message).
+	TypeKeyVerificationRequest = "m.key.verification.request"
+	TypeKeyVerificationReady   = "m.key.verification.ready"
+	TypeKeyVerificationStart   = "m.key.verification.start"
+	TypeKeyVerificationCancel  = "m.key.verification.cancel"
+	TypeKeyVerificationDone    = "m.key.verification.done"
+	TypeKeyVerificationAccept  = "m.key.verification.accept"
+	TypeKeyVerificationKey     = "m.key.verification.key"
+	TypeKeyVerificationMAC     = "m.key.verification.mac"
+)
+
+// Message msgtypes used by in-room key verification.
+const (
+	MsgKeyVerificationRequest = "m.key.verification.request"
 )
 
 // Message msgtypes used by instant messaging.
