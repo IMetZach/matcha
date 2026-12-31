@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `TestSecretStorageRecoveryRoundTrip` now changes a recovery-key character that is guaranteed to differ, so a generated key that already ends in `x` is no longer treated as a bad key.
+
 ### Added
 
 - Recommended trust policy for Megolm: room keys and forwarded keys go to cross-signed or locally verified devices. Unverified devices receive `m.room_key.withheld` with `m.unverified`. `Options.ShareKeysWithUnverifiedDevices` overrides that policy. An active in-room verification still shares the current room key so verification messages can be decrypted.
