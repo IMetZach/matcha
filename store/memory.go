@@ -231,6 +231,35 @@ func (m *Memory) Event(ctx context.Context, roomID id.RoomID, eventID id.EventID
 	return nil, nil
 }
 
+// ReplaceEvent implements EventStore.
+func (m *Memory) ReplaceEvent(ctx context.Context, roomID id.RoomID, ev event.Event) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if ev.EventID == "" {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r := m.rooms[roomID]
+	if r == nil {
+		return nil
+	}
+	for i := range r.timeline {
+		if r.timeline[i].EventID == ev.EventID {
+			r.timeline[i] = ev.Clone()
+		}
+	}
+	for typ, byKey := range r.state {
+		for key, stored := range byKey {
+			if stored.EventID == ev.EventID {
+				r.state[typ][key] = ev.Clone()
+			}
+		}
+	}
+	return nil
+}
+
 func cloneRaw(b json.RawMessage) json.RawMessage {
 	if b == nil {
 		return nil

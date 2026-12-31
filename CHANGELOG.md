@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Redact events and apply room-version redaction rules on receive. The in-memory store rewrites redacted timeline and state content and records `unsigned.redacted_because`.
 - Message send with transaction IDs for `m.room.message` (`m.text`, `m.emote`, `m.notice`, media msgtypes) including HTML `formatted_body` and `m.mentions`. Rich replies, edits, reactions, threads, and references use `m.relates_to`; `/relations` and `/threads` list related events.
 - Device list, rename, and delete. Legacy deletion completes UIA with a password when the homeserver demands it. OAuth sessions refuse the legacy delete endpoints and point at the account-management URL.
 - Room create, join by ID or alias, leave, forget, invite, kick, ban, and unban. State get/set for create, member, join rules, power levels (read), name, topic, avatar, canonical alias, encryption, tombstone, and history visibility. Alias resolve and list. `m.direct` account data. Path segments with Matrix identifiers are percent-encoded.

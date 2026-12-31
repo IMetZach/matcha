@@ -211,6 +211,9 @@ func (c *Client) applyJoined(ctx context.Context, roomID id.RoomID, room api.Joi
 	if err := c.noteMembership(ctx, roomID, userID, room.State.Events, timeline); err != nil {
 		return err
 	}
+	if err := c.applyRoomRedactions(ctx, roomID); err != nil {
+		return err
+	}
 	mem, err := c.store.RoomMembership(ctx, roomID)
 	if err != nil {
 		return err
@@ -244,6 +247,9 @@ func (c *Client) applyLeft(ctx context.Context, roomID id.RoomID, room api.LeftR
 		}
 	}
 	if err := c.noteMembership(ctx, roomID, userID, room.State.Events, timeline); err != nil {
+		return err
+	}
+	if err := c.applyRoomRedactions(ctx, roomID); err != nil {
 		return err
 	}
 	return c.store.SetMembership(ctx, roomID, event.MembershipLeave)
@@ -317,6 +323,9 @@ func (c *Client) fillGapForward(ctx context.Context, roomID id.RoomID, from, to 
 		if err := c.upsertStateList(ctx, roomID, chunk); err != nil {
 			return err
 		}
+		if err := c.applyRoomRedactions(ctx, roomID); err != nil {
+			return err
+		}
 		if resp.End == "" || resp.End == to || len(resp.Chunk) == 0 {
 			return nil
 		}
@@ -344,6 +353,9 @@ func (c *Client) fillGapBackward(ctx context.Context, roomID id.RoomID, from str
 			return err
 		}
 		if err := c.upsertStateList(ctx, roomID, chunk); err != nil {
+			return err
+		}
+		if err := c.applyRoomRedactions(ctx, roomID); err != nil {
 			return err
 		}
 		if resp.End == "" || len(resp.Chunk) == 0 {

@@ -32,6 +32,9 @@ type Event struct {
 	Type     string      `json:"type"`
 	Unsigned Unsigned    `json:"unsigned,omitempty"`
 	Sticky   *StickyData `json:"sticky,omitempty"`
+	// Redacts is the target event ID on m.room.redaction in room
+	// versions before 11. Version 11 and later put redacts in content.
+	Redacts string `json:"redacts,omitempty"`
 }
 
 // StrippedState is a reduced state event used on invites, knocks, and

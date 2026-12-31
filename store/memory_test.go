@@ -175,6 +175,28 @@ func TestConcurrentReaders(t *testing.T) {
 	wg.Wait()
 }
 
+func TestReplaceEvent(t *testing.T) {
+	ctx := context.Background()
+	m := NewMemory()
+	room := id.RoomID("!room:example.org")
+	orig := msgEvent("$a:example.org")
+	if err := m.AppendTimeline(ctx, room, []event.Event{orig}); err != nil {
+		t.Fatal(err)
+	}
+	redacted := orig.Clone()
+	redacted.Content = json.RawMessage(`{}`)
+	if err := m.ReplaceEvent(ctx, room, redacted); err != nil {
+		t.Fatal(err)
+	}
+	got, err := m.Event(ctx, room, "$a:example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got == nil || string(got.Content) != "{}" {
+		t.Fatalf("replaced = %+v", got)
+	}
+}
+
 func TestInviteState(t *testing.T) {
 	ctx := context.Background()
 	m := NewMemory()

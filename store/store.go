@@ -34,6 +34,9 @@ type EventStore interface {
 	RecentEvents(ctx context.Context, roomID id.RoomID, limit int) ([]event.Event, error)
 	// Event looks up a stored timeline or state event by ID.
 	Event(ctx context.Context, roomID id.RoomID, eventID id.EventID) (*event.Event, error)
+	// ReplaceEvent overwrites a stored timeline or state event with the
+	// same event ID. Missing events are ignored.
+	ReplaceEvent(ctx context.Context, roomID id.RoomID, ev event.Event) error
 
 	// SetAccountData stores global account data for eventType.
 	SetAccountData(ctx context.Context, eventType string, content json.RawMessage) error
