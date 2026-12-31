@@ -4,7 +4,7 @@ Matcha is a pure-Go, cgo-free Matrix client library. It is the planned Matrix ba
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for changelog, license, dependency, and Go rules.
 
-Phase 01 (foundation, discovery, and authentication) is implemented against offline fakes. Phase 02 has event types, the event store, `/sync`, and rooms. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path. Device management and crypto wait for later work.
+Phase 01 (foundation, discovery, and authentication) and Phase 02 (sync, rooms, and state) are implemented against offline fakes. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path. Messaging and crypto wait for later phases.
 
 ## Changelog
 
