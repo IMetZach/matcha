@@ -96,6 +96,7 @@ func (c *Client) RequestVerificationInRoom(ctx context.Context, roomID id.RoomID
 	if err != nil {
 		return crypto.VerificationState{}, err
 	}
+	c.markVerificationSeen(string(eid))
 	if err := c.verifications().BindInRoomRequestID(v.ID, string(eid)); err != nil {
 		return crypto.VerificationState{}, err
 	}
@@ -148,6 +149,64 @@ func (c *Client) CancelVerification(ctx context.Context, verificationID, code, r
 	return c.dispatchVerification(c.sessionCtx(ctx), verificationID, msg)
 }
 
+// ConfirmSAS records that the local user accepted the SAS and sends the MAC.
+func (c *Client) ConfirmSAS(ctx context.Context, verificationID string) error {
+	if err := c.requireSession(); err != nil {
+		return err
+	}
+	ctx = c.sessionCtx(ctx)
+	if err := c.ensureSASKeys(ctx, verificationID); err != nil {
+		return err
+	}
+	msgs, err := c.verifications().ConfirmSAS(verificationID)
+	if err != nil {
+		return err
+	}
+	for _, msg := range msgs {
+		if err := c.dispatchVerification(ctx, verificationID, msg); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// MismatchSAS cancels the verification because the SAS did not match.
+func (c *Client) MismatchSAS(ctx context.Context, verificationID string) error {
+	return c.CancelVerification(ctx, verificationID, crypto.CancelMismatchedSAS, "SAS did not match")
+}
+
+func (c *Client) ensureSASKeys(ctx context.Context, verificationID string) error {
+	v := c.verifications().Get(verificationID)
+	if v == nil {
+		return fmt.Errorf("matcha: unknown verification %s", verificationID)
+	}
+	snap := v.Snapshot()
+	sess := c.Session()
+	acct, err := c.Account(ctx)
+	if err != nil {
+		return err
+	}
+	ours := map[string]string{
+		"ed25519:" + string(sess.DeviceID): acct.IdentityKeys().Ed25519,
+	}
+	if err := c.ensureDeviceKeys(ctx, snap.OtherUser); err != nil {
+		return err
+	}
+	cached, err := c.crypto.DeviceKeys(ctx, snap.OtherUser)
+	if err != nil {
+		return err
+	}
+	theirs := map[string]string{}
+	if dk, ok := cached[snap.OtherDevice]; ok {
+		theirs["ed25519:"+string(snap.OtherDevice)] = dk.Ed25519
+	}
+	if len(theirs) == 0 {
+		return fmt.Errorf("matcha: missing device keys for %s/%s", snap.OtherUser, snap.OtherDevice)
+	}
+	c.verifications().SetSASKeys(verificationID, ours, theirs)
+	return nil
+}
+
 // FinishVerification sends m.key.verification.done.
 func (c *Client) FinishVerification(ctx context.Context, verificationID string) error {
 	if err := c.requireSession(); err != nil {
@@ -167,8 +226,12 @@ func (c *Client) dispatchVerification(ctx context.Context, verificationID string
 	}
 	snap := v.Snapshot()
 	if snap.Transport == crypto.TransportInRoom {
-		_, err := c.SendEvent(ctx, snap.RoomID, msg.Type, "", msg.Content)
-		return err
+		eid, err := c.SendEvent(ctx, snap.RoomID, msg.Type, "", msg.Content)
+		if err != nil {
+			return err
+		}
+		c.markVerificationSeen(string(eid))
+		return nil
 	}
 	dev := snap.OtherDevice
 	return c.sendVerification(ctx, snap.OtherUser, dev, msg)
@@ -185,6 +248,13 @@ func (c *Client) sendVerification(ctx context.Context, user id.UserID, device id
 
 func (c *Client) handleVerificationMessage(ctx context.Context, msg crypto.VerificationMessage) error {
 	sess := c.Session()
+	if msg.Type == event.TypeKeyVerificationMAC {
+		if txn := cryptoTxn(msg); txn != "" {
+			if err := c.ensureSASKeys(ctx, txn); err != nil {
+				return err
+			}
+		}
+	}
 	out, err := c.verifications().Handle(sess.UserID, sess.DeviceID, msg)
 	if err != nil {
 		return err
@@ -193,6 +263,9 @@ func (c *Client) handleVerificationMessage(ctx context.Context, msg crypto.Verif
 		if err := c.cancelOtherVerificationDevices(ctx, msg); err != nil {
 			return err
 		}
+	}
+	if txn := cryptoTxn(msg); txn != "" {
+		_ = c.ensureSASKeys(ctx, txn)
 	}
 	for _, reply := range out {
 		txn := ""
@@ -317,6 +390,18 @@ func (c *Client) handleRoomVerification(ctx context.Context, roomID id.RoomID, e
 		RoomID:  roomID,
 		TS:      ev.OriginServerTS,
 	})
+}
+
+func (c *Client) markVerificationSeen(eventID string) {
+	if eventID == "" {
+		return
+	}
+	c.verifySeenMu.Lock()
+	if c.verifySeen == nil {
+		c.verifySeen = map[string]bool{}
+	}
+	c.verifySeen[eventID] = true
+	c.verifySeenMu.Unlock()
 }
 
 func (c *Client) noteRoomVerification(ctx context.Context, roomID id.RoomID, events []event.Event) {

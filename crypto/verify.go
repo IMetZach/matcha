@@ -864,7 +864,7 @@ func (m *VerificationManager) Start(id, method string) ([]VerificationMessage, e
 		content["hashes"] = []string{"sha256"}
 		content["key_agreement_protocols"] = []string{SASKeyAgreement, SASKeyAgreementLegacy}
 		content["message_authentication_codes"] = []string{SASMACV2, SASMACLegacy}
-		content["short_authentication_string"] = []string{SASDecimal, SASEmoji}
+		content["short_authentication_string"] = []string{SASMethodDecimal, SASMethodEmoji}
 	}
 	if v.Transport == TransportToDevice {
 		content["transaction_id"] = v.ID
