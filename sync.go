@@ -214,6 +214,7 @@ func (c *Client) applyJoined(ctx context.Context, roomID id.RoomID, room api.Joi
 	if err := c.applyRoomRedactions(ctx, roomID); err != nil {
 		return err
 	}
+	c.applyEphemeral(roomID, room.Ephemeral.Events, room.UnreadNotifications, room.UnreadThreadNotifications)
 	mem, err := c.store.RoomMembership(ctx, roomID)
 	if err != nil {
 		return err
