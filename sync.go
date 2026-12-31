@@ -232,6 +232,7 @@ func (c *Client) applyJoined(ctx context.Context, roomID id.RoomID, room api.Joi
 	if err := c.noteRoomCrypto(ctx, roomID, append(append([]event.Event{}, room.State.Events...), timeline...)); err != nil {
 		return err
 	}
+	c.noteRoomVerification(ctx, roomID, timeline)
 	c.applyEphemeral(roomID, room.Ephemeral.Events, room.UnreadNotifications, room.UnreadThreadNotifications)
 	mem, err := c.store.RoomMembership(ctx, roomID)
 	if err != nil {

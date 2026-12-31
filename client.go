@@ -32,6 +32,9 @@ type Client struct {
 	sessionMu      sync.Mutex
 	pickleKey      []byte
 	megolm         megolmState
+	verify         *crypto.VerificationManager
+	verifySeen     map[string]bool
+	verifySeenMu   sync.Mutex
 }
 
 type ephemeralState struct {
@@ -88,6 +91,8 @@ func New(opts Options) (*Client, error) {
 		sessionsLoaded: map[string]bool{},
 		pickleKey:      pickleKey,
 		megolm:         newMegolmState(),
+		verify:         crypto.NewVerificationManager(),
+		verifySeen:     map[string]bool{},
 		ephem: ephemeralState{
 			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
 			typing:       map[id.RoomID][]id.UserID{},
