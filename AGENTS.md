@@ -4,7 +4,7 @@ Matcha is a pure-Go, cgo-free Matrix client library. It is the planned Matrix ba
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for changelog, license, dependency, and Go rules.
 
-Phase 01 (foundation, discovery, and authentication), Phase 02 (sync, rooms, and state), Phase 03 (messaging, receipts, authenticated media, account data, and profiles), and Phase 04 (Olm: device keys, sessions, encrypted to-device, and pickling) are implemented against offline fakes. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path.
+Phase 01 (foundation, discovery, and authentication), Phase 02 (sync, rooms, and state), Phase 03 (messaging, receipts, authenticated media, account data, and profiles), Phase 04 (Olm: device keys, sessions, encrypted to-device, and pickling), and Phase 05 (Megolm: room encryption, key share, requests, forwarding, withheld keys, and encrypted attachments) are implemented against offline fakes. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path. Verification and cross-signing wait for later phases.
 
 ## Changelog
 

@@ -8,10 +8,12 @@ import (
 	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/event"
 	"github.com/IMetZach/matcha/id"
+	"github.com/IMetZach/matcha/media"
 )
 
 // Message is an m.room.message payload. Body is required. Media msgtypes
-// use URL (unencrypted mxc://). Encrypted attachments land later in Phase 05.
+// use URL for unencrypted mxc:// files, or File and ThumbnailFile for
+// encrypted attachments.
 type Message struct {
 	MsgType       string
 	Body          string
@@ -19,6 +21,8 @@ type Message struct {
 	FormattedBody string
 	Mentions      *event.Mentions
 	URL           string
+	File          *media.EncryptedFile
+	ThumbnailFile *media.EncryptedFile
 	Info          json.RawMessage
 	Filename      string
 	GeoURI        string
@@ -196,13 +200,20 @@ func messageContent(msg Message, rel *event.RelatesTo) (map[string]any, error) {
 		// Empty m.mentions avoids legacy body-based mention push rules.
 		content["m.mentions"] = event.Mentions{}
 	}
-	if msg.URL != "" {
+	if msg.File != nil {
+		content["file"] = msg.File
+	} else if msg.URL != "" {
 		content["url"] = msg.URL
 	}
-	if len(msg.Info) > 0 {
-		var info any
-		if err := json.Unmarshal(msg.Info, &info); err != nil {
-			return nil, fmt.Errorf("matcha: message info: %w", err)
+	if len(msg.Info) > 0 || msg.ThumbnailFile != nil {
+		info := map[string]any{}
+		if len(msg.Info) > 0 {
+			if err := json.Unmarshal(msg.Info, &info); err != nil {
+				return nil, fmt.Errorf("matcha: message info: %w", err)
+			}
+		}
+		if msg.ThumbnailFile != nil {
+			info["thumbnail_file"] = msg.ThumbnailFile
 		}
 		content["info"] = info
 	}
