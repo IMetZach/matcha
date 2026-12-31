@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 )
 
 // Filter is a homeserver filter definition. It may be uploaded for an ID
@@ -68,7 +67,7 @@ func (c *Client) CreateFilter(ctx context.Context, userID string, filter Filter)
 	var out struct {
 		FilterID string `json:"filter_id"`
 	}
-	path := "/_matrix/client/v3/user/" + url.PathEscape(userID) + "/filter"
+	path := "/_matrix/client/v3/user/" + userID + "/filter"
 	if _, err := c.Do(ctx, Request{
 		Method: http.MethodPost,
 		Path:   path,
@@ -87,7 +86,7 @@ func (c *Client) CreateFilter(ctx context.Context, userID string, filter Filter)
 // GetFilter downloads a previously uploaded filter.
 func (c *Client) GetFilter(ctx context.Context, userID, filterID string) (*Filter, error) {
 	var out Filter
-	path := "/_matrix/client/v3/user/" + url.PathEscape(userID) + "/filter/" + url.PathEscape(filterID)
+	path := "/_matrix/client/v3/user/" + userID + "/filter/" + filterID
 	if err := c.GetJSON(ctx, path, true, &out); err != nil {
 		return nil, err
 	}

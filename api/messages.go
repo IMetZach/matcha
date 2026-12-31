@@ -47,7 +47,7 @@ func (c *Client) Messages(ctx context.Context, roomID string, req MessagesReques
 		q.Set("to", req.To)
 	}
 	var out MessagesResponse
-	path := "/_matrix/client/v3/rooms/" + url.PathEscape(roomID) + "/messages"
+	path := "/_matrix/client/v3/rooms/" + roomID + "/messages"
 	if _, err := c.Do(ctx, Request{
 		Method: http.MethodGet,
 		Path:   path,
@@ -63,7 +63,7 @@ func (c *Client) Messages(ctx context.Context, roomID string, req MessagesReques
 // RoomEvent fetches a single event from a room.
 func (c *Client) RoomEvent(ctx context.Context, roomID, eventID string) (*event.Event, error) {
 	var out event.Event
-	path := "/_matrix/client/v3/rooms/" + url.PathEscape(roomID) + "/event/" + url.PathEscape(eventID)
+	path := "/_matrix/client/v3/rooms/" + roomID + "/event/" + eventID
 	if err := c.GetJSON(ctx, path, true, &out); err != nil {
 		return nil, err
 	}
