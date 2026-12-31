@@ -166,6 +166,12 @@ func (s *Session) TheirIdentityKey() []byte {
 	return cloneBytes(s.theirIdentity)
 }
 
+// TheirOneTimeKey returns the one-time or fallback public key used to
+// create this inbound session.
+func (s *Session) TheirOneTimeKey() []byte {
+	return cloneBytes(s.theirOneTime)
+}
+
 // Encrypt encrypts plaintext. Until a message has been received the result
 // is a pre-key message.
 func (s *Session) Encrypt(plaintext []byte) (Message, error) {

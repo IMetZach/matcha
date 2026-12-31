@@ -145,6 +145,12 @@ func (c *Client) applySync(ctx context.Context, since string, resp *api.SyncResp
 	if err := c.applyDeviceLists(ctx, resp.DeviceLists); err != nil {
 		return err
 	}
+	if err := c.processToDevice(ctx, resp.ToDevice.Events); err != nil {
+		return err
+	}
+	if err := c.maintainKeys(ctx, resp); err != nil {
+		c.log().Debug("one-time key maintenance failed", "err", err)
+	}
 	for roomID, room := range resp.Rooms.Join {
 		if err := c.applyJoined(ctx, id.RoomID(roomID), room, since, userID, opts); err != nil {
 			return err

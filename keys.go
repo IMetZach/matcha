@@ -7,6 +7,7 @@ import (
 
 	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/crypto"
+	"github.com/IMetZach/matcha/crypto/olm"
 	"github.com/IMetZach/matcha/id"
 )
 
@@ -230,10 +231,12 @@ func (c *Client) KeyChanges(ctx context.Context, from, to string) (*api.KeysChan
 }
 
 func (c *Client) clearCrypto() {
-	if c.crypto == nil {
-		return
+	if c.crypto != nil {
+		_ = c.crypto.Clear(context.Background())
 	}
-	_ = c.crypto.Clear(context.Background())
+	c.sessionMu.Lock()
+	c.sessions = map[string][]*olm.Session{}
+	c.sessionMu.Unlock()
 }
 
 func (c *Client) applyDeviceLists(ctx context.Context, lists api.DeviceLists) error {

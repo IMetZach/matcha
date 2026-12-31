@@ -7,6 +7,7 @@ import (
 
 	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/crypto"
+	"github.com/IMetZach/matcha/crypto/olm"
 	"github.com/IMetZach/matcha/id"
 	"github.com/IMetZach/matcha/media"
 	"github.com/IMetZach/matcha/store"
@@ -14,17 +15,20 @@ import (
 
 // Client is the public Matrix client facade.
 type Client struct {
-	mu      sync.Mutex
-	api     *api.Client
-	opts    Options
-	session Session
-	meta    *api.AuthMetadata
-	txn     api.TxnIDs
-	ctx     context.Context
-	cancel  context.CancelFunc
-	store   store.EventStore
-	crypto  crypto.Store
-	ephem   ephemeralState
+	mu        sync.Mutex
+	api       *api.Client
+	opts      Options
+	session   Session
+	meta      *api.AuthMetadata
+	txn       api.TxnIDs
+	ctx       context.Context
+	cancel    context.CancelFunc
+	store     store.EventStore
+	crypto    crypto.Store
+	ephem     ephemeralState
+	toDevice  toDeviceState
+	sessions  map[string][]*olm.Session
+	sessionMu sync.Mutex
 }
 
 type ephemeralState struct {
@@ -65,12 +69,13 @@ func New(opts Options) (*Client, error) {
 		cs = crypto.NewMemoryStore()
 	}
 	return &Client{
-		api:    apiClient,
-		opts:   opts,
-		ctx:    ctx,
-		cancel: cancel,
-		store:  st,
-		crypto: cs,
+		api:      apiClient,
+		opts:     opts,
+		ctx:      ctx,
+		cancel:   cancel,
+		store:    st,
+		crypto:   cs,
+		sessions: map[string][]*olm.Session{},
 		ephem: ephemeralState{
 			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
 			typing:       map[id.RoomID][]id.UserID{},
