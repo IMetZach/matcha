@@ -196,7 +196,7 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | Key distribution | [Key Distribution](https://spec.matrix.org/v1.20/client-server-api/#key-distribution) | Implemented | `/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`. Device-key and one-time-key signatures are verified. |
 | Device keys | [Key algorithms](https://spec.matrix.org/v1.20/client-server-api/#key-algorithms) | Implemented | Ed25519 and Curve25519 identity keys, generated locally and uploaded as signed `device_keys`. |
 | One-time and fallback keys | [One-time and fallback keys](https://spec.matrix.org/v1.20/client-server-api/#one-time-and-fallback-keys) | Planned for v1 | Replenish OTKs; rotate fallback keys after use. |
-| Olm ratchet | [Olm: A Cryptographic Ratchet](https://spec.matrix.org/v1.20/olm-megolm/olm/) | Planned for v1 | Pure-Go Olm v1 (`m.olm.v1.curve25519-aes-sha2`). |
+| Olm ratchet | [Olm: A Cryptographic Ratchet](https://spec.matrix.org/v1.20/olm-megolm/olm/) | Implemented | Pure-Go Olm v1 double ratchet, pre-key and normal messages. |
 | Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Planned for v1 | Encrypted to-device for room keys and secrets. |
 | Megolm ratchet | [Megolm group ratchet](https://spec.matrix.org/v1.20/olm-megolm/megolm/) | Planned for v1 | Pure-Go Megolm v1. |
 | Megolm messaging | [`m.megolm.v1.aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#mmegolmv1aes-sha2) | Planned for v1 | Encrypt and decrypt room events; rotate sessions. |

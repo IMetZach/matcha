@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pure-Go Olm v1 sessions: pre-key and normal messages, out-of-order decrypt, and a decrypt fuzz target.
 - Device key upload, query, and claim (`/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`) with signature checks, plus an in-memory `crypto.Store`. Hard logout clears crypto state; a soft logout keeps it.
 - Olm identity keys (Ed25519 and Curve25519), one-time keys, fallback keys, Canonical JSON signing, and the Curve25519 / HKDF / AES-CBC / HMAC-SHA256 primitives used by Olm v1.
 - Global and per-room account data get/set, with store updates after write and after `/sync`. Profiles can be read; the local user's display name and avatar can be set.

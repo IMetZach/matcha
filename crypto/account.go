@@ -254,6 +254,22 @@ func (a *Account) ForgetOldFallbackKey() {
 	a.prevFallback = nil
 }
 
+// PrivateKeyFor returns the private Curve25519 key matching public, if this
+// account holds it as a one-time or fallback key.
+func (a *Account) PrivateKeyFor(public []byte) (*Curve25519Key, bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	sk, ok := a.lookupPrivateLocked(public)
+	if !ok {
+		return nil, false
+	}
+	k, err := Curve25519FromPrivate(sk.key.PrivateBytes())
+	if err != nil {
+		return nil, false
+	}
+	return k, true
+}
+
 // lookupPrivate finds a one-time or fallback private key by public bytes.
 func (a *Account) lookupPrivate(public []byte) (*storedKey, bool) {
 	a.mu.Lock()
