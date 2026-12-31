@@ -73,7 +73,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Token refresh (legacy) | [Refreshing access tokens](https://spec.matrix.org/v1.20/client-server-api/#refreshing-access-tokens) | Implemented | `POST /_matrix/client/v3/refresh`, `refresh_token: true` on login. |
 | Soft logout | [Soft logout](https://spec.matrix.org/v1.20/client-server-api/#soft-logout) | Implemented | `SoftLogoutError` is distinct from a hard `M_UNKNOWN_TOKEN`. Crypto-state handling waits for later phases. |
 | Legacy login | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Implemented | `GET`/`POST /login` with `m.login.password` and `m.login.token`. |
-| User-Interactive Authentication | [User-Interactive Authentication API](https://spec.matrix.org/v1.20/client-server-api/#user-interactive-authentication-api) | Implemented | Challenge parsing and password, dummy, and session auth helpers. Device deletion uses this in Phase 02. |
+| User-Interactive Authentication | [User-Interactive Authentication API](https://spec.matrix.org/v1.20/client-server-api/#user-interactive-authentication-api) | Implemented | Challenge parsing and password, dummy, and session auth helpers. Device deletion completes UIA with a password on the legacy API. |
 | Logout | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Implemented | `/logout` and `/logout/all` on the legacy API; token revocation on OAuth. |
 | Whoami | [Current account information](https://spec.matrix.org/v1.20/client-server-api/#current-account-information) | Implemented | Confirms user and device after login. |
 | OAuth 2.0 API | [OAuth 2.0 API](https://spec.matrix.org/v1.20/client-server-api/#oauth-20-api) | Implemented | Metadata, registration, grants, refresh, and revocation against fakes. |
@@ -182,7 +182,7 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Device management | [Device Management](https://spec.matrix.org/v1.20/client-server-api/#device-management) | Planned for v1 | List, rename, and delete devices. Deletion uses UIA on the legacy API. |
+| Device management | [Device Management](https://spec.matrix.org/v1.20/client-server-api/#device-management) | Implemented | List, rename, and delete devices. Deletion uses UIA on the legacy API. OAuth sessions use the account-management URL. |
 | Send-to-device messaging | [Send-to-Device messaging](https://spec.matrix.org/v1.20/client-server-api/#send-to-device-messaging) | Planned for v1 | Required for Olm key traffic, verification, and secret requests. |
 
 ## End-to-end encryption
