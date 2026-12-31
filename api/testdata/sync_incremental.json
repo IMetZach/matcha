@@ -1,0 +1,22 @@
+{
+  "next_batch": "s_inc",
+  "rooms": {
+    "join": {
+      "!room:example.org": {
+        "state": {"events": []},
+        "timeline": {
+          "events": [
+            {
+              "type": "m.room.message",
+              "sender": "@bob:example.org",
+              "event_id": "$msg2:example.org",
+              "origin_server_ts": 5,
+              "content": {"body": "hi", "msgtype": "m.text"}
+            }
+          ],
+          "prev_batch": "s_initial"
+        }
+      }
+    }
+  }
+}

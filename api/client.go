@@ -97,7 +97,9 @@ func New(opts Options) (*Client, error) {
 		sleep:      defaultSleep,
 	}
 	if c.httpClient == nil {
-		c.httpClient = &http.Client{Timeout: 60 * time.Second}
+		// No client-wide timeout: /sync long-polls, and every call already
+		// takes a context. Callers may still pass their own HTTPClient.
+		c.httpClient = &http.Client{}
 	}
 	if c.logger == nil {
 		c.logger = slog.New(slog.DiscardHandler)
