@@ -97,6 +97,7 @@ func (c *Client) RequestVerificationInRoom(ctx context.Context, roomID id.RoomID
 		return crypto.VerificationState{}, err
 	}
 	c.markVerificationSeen(string(eid))
+	c.reshareRoomKeyForVerification(ctx, roomID)
 	if err := c.verifications().BindInRoomRequestID(v.ID, string(eid)); err != nil {
 		return crypto.VerificationState{}, err
 	}
@@ -401,6 +402,9 @@ func (c *Client) handleRoomVerification(ctx context.Context, roomID id.RoomID, e
 	if s, ok := content["from_device"].(string); ok {
 		dev = id.DeviceID(s)
 	}
+	if msgType == event.TypeMessage {
+		c.reshareRoomKeyForVerification(ctx, roomID)
+	}
 	return c.handleVerificationMessage(ctx, crypto.VerificationMessage{
 		Type:    msgType,
 		Sender:  id.UserID(ev.Sender),
@@ -410,6 +414,20 @@ func (c *Client) handleRoomVerification(ctx context.Context, roomID id.RoomID, e
 		RoomID:  roomID,
 		TS:      ev.OriginServerTS,
 	})
+}
+
+func (c *Client) reshareRoomKeyForVerification(ctx context.Context, roomID id.RoomID) {
+	enc, err := c.roomEncrypted(ctx, roomID)
+	if err != nil || !enc {
+		return
+	}
+	c.megolm.mu.Lock()
+	out := c.megolm.outbound[roomID]
+	c.megolm.mu.Unlock()
+	if out == nil {
+		return
+	}
+	_ = c.shareRoomKey(ctx, roomID, out)
 }
 
 func (c *Client) markVerificationSeen(eventID string) {

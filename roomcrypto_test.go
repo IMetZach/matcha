@@ -3,12 +3,14 @@ package matcha
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/crypto"
 	"github.com/IMetZach/matcha/event"
 	"github.com/IMetZach/matcha/id"
@@ -28,6 +30,9 @@ type megolmHS struct {
 	changed  map[string][]string
 	eventSeq int
 	syncSeq  int
+	master   map[string]json.RawMessage
+	self     map[string]json.RawMessage
+	userSig  map[string]json.RawMessage
 }
 
 func newMegolmHS() *megolmHS {
@@ -36,6 +41,9 @@ func newMegolmHS() *megolmHS {
 		byUser:  map[string]map[string]*e2eDevice{},
 		rooms:   map[string]*megolmRoom{},
 		changed: map[string][]string{},
+		master:  map[string]json.RawMessage{},
+		self:    map[string]json.RawMessage{},
+		userSig: map[string]json.RawMessage{},
 	}
 }
 
@@ -123,7 +131,58 @@ func (h *megolmHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			out[user] = devs
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"device_keys": out, "failures": map[string]any{}})
+		masters := map[string]any{}
+		selves := map[string]any{}
+		users := map[string]any{}
+		for user := range req.DeviceKeys {
+			if raw := h.master[user]; len(raw) > 0 {
+				masters[user] = json.RawMessage(raw)
+			}
+			if raw := h.self[user]; len(raw) > 0 {
+				selves[user] = json.RawMessage(raw)
+			}
+			if user == dev.user {
+				if raw := h.userSig[user]; len(raw) > 0 {
+					users[user] = json.RawMessage(raw)
+				}
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"device_keys": out, "master_keys": masters, "self_signing_keys": selves,
+			"user_signing_keys": users, "failures": map[string]any{},
+		})
+	case r.URL.Path == "/_matrix/client/v3/keys/device_signing/upload" && r.Method == http.MethodPost:
+		var body struct {
+			Auth           *api.AuthDict   `json:"auth"`
+			MasterKey      json.RawMessage `json:"master_key"`
+			SelfSigningKey json.RawMessage `json:"self_signing_key"`
+			UserSigningKey json.RawMessage `json:"user_signing_key"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body.Auth == nil || body.Auth.Password != "secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"session":"uia-xs","flows":[{"stages":["m.login.password"]}]}`))
+			return
+		}
+		h.master[dev.user] = body.MasterKey
+		h.self[dev.user] = body.SelfSigningKey
+		h.userSig[dev.user] = body.UserSigningKey
+		_, _ = w.Write([]byte(`{}`))
+	case r.URL.Path == "/_matrix/client/v3/keys/signatures/upload" && r.Method == http.MethodPost:
+		var body map[string]map[string]json.RawMessage
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		for user, keys := range body {
+			for keyID, raw := range keys {
+				if d := h.byUser[user][keyID]; d != nil {
+					d.deviceKeys = mergeSignedJSON(d.deviceKeys, raw)
+					continue
+				}
+				if masterKeyID(h.master[user]) == keyID {
+					h.master[user] = mergeSignedJSON(h.master[user], raw)
+				}
+			}
+		}
+		_, _ = w.Write([]byte(`{"failures":{}}`))
 	case r.URL.Path == "/_matrix/client/v3/keys/claim":
 		var req struct {
 			OneTimeKeys map[string]map[string]string `json:"one_time_keys"`
@@ -486,7 +545,7 @@ func TestKeysChangesCatchUpMarksOutdated(t *testing.T) {
 	cryptoStore := alice.CryptoStore()
 	alice.Close()
 
-	alice2, err := New(Options{HomeserverURL: srv.URL, Store: store, CryptoStore: cryptoStore})
+	alice2, err := New(Options{HomeserverURL: srv.URL, Store: store, CryptoStore: cryptoStore, ShareKeysWithUnverifiedDevices: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -553,5 +612,194 @@ func TestMegolmRotatesWhenMemberLeaves(t *testing.T) {
 	}
 	if firstID == "" || secondID == "" || firstID == secondID {
 		t.Fatalf("expected rotation after leave, first=%s second=%s", firstID, secondID)
+	}
+}
+
+func trustClient(t *testing.T, url, user, device, token string) *Client {
+	t.Helper()
+	c, err := New(Options{HomeserverURL: url})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Restore(Session{
+		UserID:        id.UserID(user),
+		DeviceID:      id.DeviceID(device),
+		AccessToken:   token,
+		HomeserverURL: url,
+		AuthAPI:       AuthLegacy,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func startTrustPair(t *testing.T) (*megolmHS, *httptest.Server, *Client, *Client, id.RoomID) {
+	t.Helper()
+	hs := newMegolmHS()
+	hs.add("@alice:example.org", "ALICE", "alice-tok")
+	hs.add("@bob:example.org", "BOB", "bob-tok")
+	room := id.RoomID("!enc:example.org")
+	hs.seedRoom(string(room), []string{"@alice:example.org", "@bob:example.org"}, 100)
+	srv := httptest.NewServer(hs)
+	t.Cleanup(srv.Close)
+	alice := trustClient(t, srv.URL, "@alice:example.org", "ALICE", "alice-tok")
+	bob := trustClient(t, srv.URL, "@bob:example.org", "BOB", "bob-tok")
+	t.Cleanup(alice.Close)
+	t.Cleanup(bob.Close)
+	if _, err := alice.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return hs, srv, alice, bob, room
+}
+
+func latestEncrypted(t *testing.T, c *Client, room id.RoomID) event.Event {
+	t.Helper()
+	evs, err := c.Store().RecentEvents(context.Background(), room, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := len(evs) - 1; i >= 0; i-- {
+		if evs[i].Type == event.TypeRoomEncrypted {
+			return evs[i]
+		}
+	}
+	t.Fatalf("missing encrypted event: %+v", evs)
+	return event.Event{}
+}
+
+func TestRoomKeyWithheldFromUnverifiedDevice(t *testing.T) {
+	_, _, alice, bob, room := startTrustPair(t)
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "secret tea"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	enc := latestEncrypted(t, bob, room)
+	_, err := bob.DecryptEvent(ctx, enc)
+	var derr *crypto.DecryptError
+	if err == nil || !errors.As(err, &derr) || derr.Withheld == nil || derr.Withheld.Code != "m.unverified" {
+		t.Fatalf("decrypt err=%v withheld=%+v todevice=%v", err, withheldOf(derr), bob.ToDeviceErrors())
+	}
+}
+
+func withheldOf(err *crypto.DecryptError) *crypto.WithheldInfo {
+	if err == nil {
+		return nil
+	}
+	return err.Withheld
+}
+
+func TestCrossSignedDeviceReceivesRoomKey(t *testing.T) {
+	_, _, alice, bob, room := startTrustPair(t)
+	ctx := context.Background()
+	if err := alice.BootstrapCrossSigning(ctx, "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if err := bob.BootstrapCrossSigning(ctx, "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if err := alice.SignUser(ctx, "@bob:example.org"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "trusted tea"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	plain, err := bob.DecryptEvent(ctx, latestEncrypted(t, bob, room))
+	if err != nil {
+		t.Fatalf("decrypt: %v errs=%v", err, bob.ToDeviceErrors())
+	}
+	if plain.ContentString("body") != "trusted tea" {
+		t.Fatalf("got %s", plain.ContentString("body"))
+	}
+}
+
+func TestInRoomVerificationSharesRoomKey(t *testing.T) {
+	_, _, alice, bob, room := startTrustPair(t)
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "before verify"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.DecryptEvent(ctx, latestEncrypted(t, bob, room)); err == nil {
+		t.Fatal("expected withhold before verification")
+	}
+	if _, err := alice.RequestVerificationInRoom(ctx, room, "@bob:example.org"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "during verify"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	plain, err := bob.DecryptEvent(ctx, latestEncrypted(t, bob, room))
+	if err != nil {
+		t.Fatalf("during verification: %v errs=%v", err, bob.ToDeviceErrors())
+	}
+	if plain.ContentString("body") != "during verify" {
+		t.Fatalf("got %s", plain.ContentString("body"))
+	}
+}
+
+func TestUnverifiedOwnDeviceKeyRequestIsWithheld(t *testing.T) {
+	hs, srv, alice, _, room := startTrustPair(t)
+	ctx := context.Background()
+	if err := alice.BootstrapCrossSigning(ctx, "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "history"}); err != nil {
+		t.Fatal(err)
+	}
+	hs.add("@alice:example.org", "ALICE2", "alice2-tok")
+	alice2 := trustClient(t, srv.URL, "@alice:example.org", "ALICE2", "alice2-tok")
+	t.Cleanup(alice2.Close)
+	if _, err := alice2.UploadKeys(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice2.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	enc := latestEncrypted(t, alice2, room)
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice2.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := alice2.DecryptEvent(ctx, enc)
+	var derr *crypto.DecryptError
+	if err == nil || !errors.As(err, &derr) || derr.Withheld == nil || derr.Withheld.Code != "m.unverified" {
+		t.Fatalf("forward decrypt err=%v withheld=%+v", err, withheldOf(derr))
 	}
 }

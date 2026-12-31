@@ -289,7 +289,7 @@ func (h *e2eHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func e2eClient(t *testing.T, url, user, device, token string) *Client {
 	t.Helper()
-	c, err := New(Options{HomeserverURL: url})
+	c, err := New(Options{HomeserverURL: url, ShareKeysWithUnverifiedDevices: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,7 +377,7 @@ func TestFileStoreKeepsSessionAcrossClients(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	alice, err := New(Options{HomeserverURL: srv.URL, CryptoStore: aliceStore})
+	alice, err := New(Options{HomeserverURL: srv.URL, CryptoStore: aliceStore, ShareKeysWithUnverifiedDevices: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +385,7 @@ func TestFileStoreKeepsSessionAcrossClients(t *testing.T) {
 	if err := alice.Restore(Session{UserID: "@alice:example.org", DeviceID: "ALICE", AccessToken: "alice-tok", HomeserverURL: srv.URL, AuthAPI: AuthLegacy}); err != nil {
 		t.Fatal(err)
 	}
-	bob, err := New(Options{HomeserverURL: srv.URL, CryptoStore: bobStore})
+	bob, err := New(Options{HomeserverURL: srv.URL, CryptoStore: bobStore, ShareKeysWithUnverifiedDevices: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,7 +415,7 @@ func TestFileStoreKeepsSessionAcrossClients(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bob2, err := New(Options{HomeserverURL: srv.URL, CryptoStore: bobStore2})
+	bob2, err := New(Options{HomeserverURL: srv.URL, CryptoStore: bobStore2, ShareKeysWithUnverifiedDevices: true})
 	if err != nil {
 		t.Fatal(err)
 	}

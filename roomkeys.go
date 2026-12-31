@@ -86,12 +86,22 @@ func (c *Client) handleRoomKeyRequest(ctx context.Context, sender id.UserID, con
 	if err := c.ensureDeviceKeys(ctx, sender); err != nil {
 		return err
 	}
-	// Phase 05 forwards keys to the user's own devices. Verification of
-	// those devices lands in Phase 06.
 	if sender != self.UserID {
 		return c.sendWithheld(ctx, sender, id.DeviceID(body.RequestingDeviceID), crypto.WithheldInfo{
 			Code:      withheldUnauthorised,
 			Reason:    "room keys are forwarded only to this user's devices",
+			RoomID:    body.Body.RoomID,
+			SessionID: body.Body.SessionID,
+		})
+	}
+	ok, err := c.mayShareRoomKey(ctx, sender, id.DeviceID(body.RequestingDeviceID), id.RoomID(body.Body.RoomID))
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return c.sendWithheld(ctx, sender, id.DeviceID(body.RequestingDeviceID), crypto.WithheldInfo{
+			Code:      "m.unverified",
+			Reason:    "device is not cross-signed or verified",
 			RoomID:    body.Body.RoomID,
 			SessionID: body.Body.SessionID,
 		})

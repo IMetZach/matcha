@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Recommended trust policy for Megolm: room keys and forwarded keys go to cross-signed or locally verified devices. Unverified devices receive `m.room_key.withheld` with `m.unverified`. `Options.ShareKeysWithUnverifiedDevices` overrides that policy. An active in-room verification still shares the current room key so verification messages can be decrypted.
 - Secret storage (`m.secret_storage.v1.aes-hmac-sha2`) with a default key, recovery keys, PBKDF2 passphrases, and `m.secret.request` / `m.secret.send` sharing of cross-signing private keys between verified devices.
 - Cross-signing master, self-signing, and user-signing keys, `/keys/device_signing/upload`, `/keys/signatures/upload`, signature checks, and trust state for users and devices.
 - SAS verification (`m.sas.v1`) with decimal and emoji strings, `curve25519-hkdf-sha256` key agreement, and `hkdf-hmac-sha256.v2` MACs. The deprecated `curve25519` and `hkdf-hmac-sha256` methods are accepted for incoming verifications.
