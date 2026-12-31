@@ -155,7 +155,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
 | Authenticated media | [Content repository](https://spec.matrix.org/v1.20/client-server-api/#content-repository) | Implemented | Upload, `GET /_matrix/client/v1/media/config`, authenticated download and thumbnail. Unauthenticated `/_matrix/media/v3/*` is deprecated since v1.11 and unused. |
-| Encrypted attachments | [Sending encrypted attachments](https://spec.matrix.org/v1.20/client-server-api/#sending-encrypted-attachments) | Planned for v1 | AES-CTR file encryption for encrypted rooms. Lands with Megolm. |
+| Encrypted attachments | [Sending encrypted attachments](https://spec.matrix.org/v1.20/client-server-api/#sending-encrypted-attachments) | Implemented | AES-256-CTR file encryption, SHA-256 ciphertext hash, and `EncryptedFile` message metadata. |
 | URL previews | [Content repository](https://spec.matrix.org/v1.20/client-server-api/#content-repository) | Later | `preview_url` and the v1.20 `m.preview_url` capability. |
 | Media preview configuration | [Media preview configuration](https://spec.matrix.org/v1.20/client-server-api/#media-preview-configuration) | Later | Added in v1.20 ([MSC4278](https://github.com/matrix-org/matrix-spec-proposals/pull/4278)). |
 
@@ -198,7 +198,7 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | One-time and fallback keys | [One-time and fallback keys](https://spec.matrix.org/v1.20/client-server-api/#one-time-and-fallback-keys) | Implemented | Replenish OTKs when the server count drops; rotate fallback keys after use. |
 | Olm ratchet | [Olm: A Cryptographic Ratchet](https://spec.matrix.org/v1.20/olm-megolm/olm/) | Implemented | Pure-Go Olm v1 double ratchet, pre-key and normal messages. |
 | Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Implemented | Encrypted to-device events; `/sync` decrypts them or reports `crypto.DecryptError`. Accounts and sessions pickle to `crypto.FileStore`. |
-| Megolm ratchet | [Megolm group ratchet](https://spec.matrix.org/v1.20/olm-megolm/megolm/) | Implemented | Pure-Go Megolm v1 sessions, share/export, replay protection, and pickling. Room encrypt/decrypt lands with Megolm messaging. |
+| Megolm ratchet | [Megolm group ratchet](https://spec.matrix.org/v1.20/olm-megolm/megolm/) | Implemented | Pure-Go Megolm v1 sessions, share/export, replay protection, and pickling. |
 | Megolm messaging | [`m.megolm.v1.aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#mmegolmv1aes-sha2) | Implemented | Encrypt and decrypt room events; rotate sessions; share `m.room_key` over Olm. |
 | Key sharing between devices | [Sharing keys between devices](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-devices) | Implemented | `m.room_key`, `m.room_key_request`, and same-user `m.forwarded_room_key`. Device verification of the requesting device lands in Phase 06. |
 | Withheld keys | [Reporting that decryption keys are withheld](https://spec.matrix.org/v1.20/client-server-api/#reporting-that-decryption-keys-are-withheld) | Implemented | `m.room_key.withheld` surfaces as `crypto.DecryptError` with `Withheld` set. |

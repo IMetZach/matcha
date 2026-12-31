@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Encrypted attachments: AES-256-CTR upload and decrypt-on-download with SHA-256 ciphertext hashes, plus `file` and `thumbnail_file` metadata on `m.room.message`.
 - Megolm key requests (`m.room_key_request`), same-user key forwarding (`m.forwarded_room_key`), and withheld keys (`m.room_key.withheld`) as typed decrypt failures.
 - Encrypted room send and decrypt with `m.megolm.v1.aes-sha2`. Outbound sessions rotate on `rotation_period_ms`, `rotation_period_msgs`, or a member/device leave. Room keys are shared as Olm `m.room_key` to-device events. Device lists for encrypted-room members are tracked, including `/keys/changes` after restart.
 - Pure-Go Megolm v1 group ratchet: outbound and inbound sessions, session share and export, message-index replay protection, ratchet fast-forward, pickling, and a decrypt fuzz target. `crypto.Store` persists inbound and outbound group-session pickles.

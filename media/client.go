@@ -42,6 +42,35 @@ type UploadOptions struct {
 	ContentType string
 }
 
+// UploadEncrypted encrypts data, uploads the ciphertext, and returns the
+// EncryptedFile metadata that belongs in the room event.
+func (c *Client) UploadEncrypted(ctx context.Context, data []byte, opts UploadOptions) (*EncryptedFile, error) {
+	ct, file, err := EncryptAttachment(data)
+	if err != nil {
+		return nil, err
+	}
+	if opts.ContentType == "" {
+		opts.ContentType = "application/octet-stream"
+	}
+	mxc, err := c.Upload(ctx, ct, opts)
+	if err != nil {
+		return nil, err
+	}
+	file.URL = mxc
+	return &file, nil
+}
+
+// DownloadEncrypted downloads an EncryptedFile by its mxc URL and returns
+// the plaintext after the ciphertext hash checks out. Encrypted thumbnails
+// use this path because the thumbnail endpoint would scale the ciphertext.
+func (c *Client) DownloadEncrypted(ctx context.Context, file EncryptedFile, opts DownloadOptions) ([]byte, error) {
+	got, err := c.Download(ctx, file.URL, opts)
+	if err != nil {
+		return nil, err
+	}
+	return DecryptAttachment(got.Data, file)
+}
+
 // Upload posts bytes and returns the mxc:// URI.
 func (c *Client) Upload(ctx context.Context, data []byte, opts UploadOptions) (string, error) {
 	if c == nil || c.api == nil {

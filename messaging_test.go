@@ -13,6 +13,7 @@ import (
 	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/event"
 	"github.com/IMetZach/matcha/id"
+	"github.com/IMetZach/matcha/media"
 )
 
 type sendFake struct {
@@ -210,5 +211,65 @@ func TestSendMessageRelations(t *testing.T) {
 	}
 	if len(threads.Chunk) != 1 || threads.Chunk[0].EventID != "$root:example.org" {
 		t.Fatalf("threads = %+v", threads.Chunk)
+	}
+}
+
+func TestSendEncryptedFileMessage(t *testing.T) {
+	fake := &sendFake{}
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	c := loggedInClient(t, srv.URL)
+	file := &media.EncryptedFile{
+		URL: "mxc://example.org/EncFile",
+		V:   "v2",
+		Key: media.JWK{
+			Alg:    "A256CTR",
+			Ext:    true,
+			K:      "aWF6-32KGYaC3A_FEUCk1Bt0JA37zP0wrStgmdCaW-0",
+			KeyOps: []string{"encrypt", "decrypt"},
+			Kty:    "oct",
+		},
+		IV:     "w+sE15fzSc0AAAAAAAAAAA",
+		Hashes: map[string]string{"sha256": "fdSLu/YkRx3Wyh3KQabP3rd6+SFiKg5lsJZQHtkSAYA"},
+	}
+	thumb := &media.EncryptedFile{
+		URL: "mxc://example.org/EncThumb",
+		V:   "v2",
+		Key: media.JWK{
+			Alg:    "A256CTR",
+			Ext:    true,
+			K:      "RMyd6zhlbifsACM1DXkCbioZ2u0SywGljTH8JmGcylg",
+			KeyOps: []string{"encrypt", "decrypt"},
+			Kty:    "oct",
+		},
+		IV:     "U+k7PfwLr6UAAAAAAAAAAA",
+		Hashes: map[string]string{"sha256": "/NogKqW5bz/m8xHgFiH5haFGjCNVmUIPLzfvOhHdrxY"},
+	}
+	if _, err := c.SendMessage(context.Background(), "!room:example.org", Message{
+		MsgType:       event.MsgImage,
+		Body:          "pic.jpg",
+		URL:           "mxc://example.org/plain",
+		File:          file,
+		ThumbnailFile: thumb,
+		Info:          json.RawMessage(`{"mimetype":"image/jpeg","size":12}`),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if _, ok := fake.lastBody["url"]; ok {
+		t.Fatalf("encrypted image still had url: %#v", fake.lastBody)
+	}
+	gotFile, _ := fake.lastBody["file"].(map[string]any)
+	if gotFile["url"] != file.URL || gotFile["v"] != "v2" {
+		t.Fatalf("file = %#v", fake.lastBody["file"])
+	}
+	info, _ := fake.lastBody["info"].(map[string]any)
+	gotThumb, _ := info["thumbnail_file"].(map[string]any)
+	if gotThumb["url"] != thumb.URL {
+		t.Fatalf("thumbnail_file = %#v", info)
+	}
+	if _, ok := info["thumbnail_url"]; ok {
+		t.Fatalf("encrypted image still had thumbnail_url: %#v", info)
 	}
 }
