@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Module `github.com/IMetZach/matcha` (`go 1.27`, no toolchain line), identifier types and unpadded base64 in `id`, and an HTTP client in `api` with Bearer-only tokens, typed Matrix errors, `M_LIMIT_EXCEEDED` retries, and a transaction ID helper.
+- Well-known homeserver discovery with 30x redirects and 404 fallback, plus `/versions` and `/capabilities`.
+- CI workflow on Ubuntu: gofmt, go.mod directive, vet, test, race, cgo-off, and offline build. macOS runners are omitted.
 - Spec support roadmap in `docs/SPEC_SUPPORT.md`, targeting Matrix specification v1.20. Every listed area is marked not implemented yet.
 - Build plan in `docs/plans/build-plan.md` covering Planned-for-v1 and Later spec rows, architecture, and v0.x / v1.0.0 release mapping. README and `docs/SPEC_SUPPORT.md` link the plan.
 - Running changelog convention documented in `AGENTS.md` and `CONTRIBUTING.md`: every pull request adds an Unreleased entry; a release moves those entries under the new version heading. No workflow may overwrite `CHANGELOG.md`.
