@@ -22,6 +22,7 @@ const (
 type ToDeviceEvent struct {
 	Type      string
 	Sender    id.UserID
+	SenderKey string
 	Content   json.RawMessage
 	Encrypted bool
 }
@@ -197,7 +198,11 @@ func (c *Client) processToDevice(ctx context.Context, events []event.Event) erro
 	}
 	for _, ev := range events {
 		if ev.Type != event.TypeRoomEncrypted {
-			c.noteToDevice(ToDeviceEvent{Type: ev.Type, Sender: id.UserID(ev.Sender), Content: ev.Content})
+			plain := ToDeviceEvent{Type: ev.Type, Sender: id.UserID(ev.Sender), Content: ev.Content}
+			if err := c.handleMegolmToDevice(ctx, plain); err != nil {
+				c.noteToDeviceErr(err)
+			}
+			c.noteToDevice(plain)
 			continue
 		}
 		if acct == nil {
@@ -220,7 +225,13 @@ func (c *Client) processToDevice(ctx context.Context, events []event.Event) erro
 func (c *Client) handleMegolmToDevice(ctx context.Context, ev ToDeviceEvent) error {
 	switch ev.Type {
 	case event.TypeRoomKey:
-		return c.handleRoomKey(ctx, ev.Sender, ev.Content, ev.Encrypted)
+		return c.handleRoomKey(ctx, ev.Sender, ev.SenderKey, ev.Content, ev.Encrypted)
+	case event.TypeForwardedRoomKey:
+		return c.handleForwardedRoomKey(ctx, ev.Sender, ev.SenderKey, ev.Content, ev.Encrypted)
+	case event.TypeRoomKeyRequest:
+		return c.handleRoomKeyRequest(ctx, ev.Sender, ev.Content)
+	case event.TypeRoomKeyWithheld:
+		return c.handleWithheldKey(ctx, ev.Sender, ev.Content)
 	default:
 		return nil
 	}
@@ -282,6 +293,7 @@ func (c *Client) decryptOlmToDevice(ctx context.Context, acct *crypto.Account, e
 	return ToDeviceEvent{
 		Type:      payload.Type,
 		Sender:    id.UserID(payload.Sender),
+		SenderKey: content.SenderKey,
 		Content:   payload.Content,
 		Encrypted: true,
 	}, nil
