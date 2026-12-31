@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Megolm key-backup cryptography for `m.megolm_backup.v1.curve25519-aes-sha2`: encrypt and decrypt backed-up sessions, and sign or verify backup `auth_data`.
+
 ## [1.0.0] - 2026-12-31
 
 ### Changed
