@@ -3,6 +3,8 @@ package matcha
 import (
 	"log/slog"
 	"net/http"
+
+	"github.com/IMetZach/matcha/store"
 )
 
 // Options configures a Client.
@@ -15,4 +17,6 @@ type Options struct {
 	Logger *slog.Logger
 	// UserAgent is sent on HTTP requests.
 	UserAgent string
+	// Store holds sync results. Nil uses store.Memory.
+	Store store.EventStore
 }

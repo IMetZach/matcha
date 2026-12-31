@@ -7,6 +7,7 @@ import (
 
 	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/id"
+	"github.com/IMetZach/matcha/store"
 )
 
 // Client is the public Matrix client facade.
@@ -19,6 +20,7 @@ type Client struct {
 	txn     api.TxnIDs
 	ctx     context.Context
 	cancel  context.CancelFunc
+	store   store.EventStore
 }
 
 // New constructs a Client. HomeserverURL may be empty until discovery or login.
@@ -33,11 +35,16 @@ func New(opts Options) (*Client, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	st := opts.Store
+	if st == nil {
+		st = store.NewMemory()
+	}
 	return &Client{
 		api:    apiClient,
 		opts:   opts,
 		ctx:    ctx,
 		cancel: cancel,
+		store:  st,
 	}, nil
 }
 
@@ -69,6 +76,9 @@ func (c *Client) Restore(s Session) error {
 
 // API returns the underlying HTTP client for advanced callers.
 func (c *Client) API() *api.Client { return c.api }
+
+// Store returns the event store used by this client.
+func (c *Client) Store() store.EventStore { return c.store }
 
 // NextTxnID returns a transaction ID for a later send.
 func (c *Client) NextTxnID() string { return c.txn.Next() }
