@@ -18,14 +18,17 @@ type FileStore struct {
 	dir string
 	key []byte
 
-	account  *Account
-	devices  map[id.UserID]map[id.DeviceID]DeviceKeys
-	outdated map[id.UserID]bool
-	tracked  map[id.UserID]bool
-	sessions map[string]map[string][]byte
-	outbound map[id.RoomID][]byte
-	inbound  map[id.RoomID]map[string][]byte
-	loaded   bool
+	account   *Account
+	devices   map[id.UserID]map[id.DeviceID]DeviceKeys
+	outdated  map[id.UserID]bool
+	tracked   map[id.UserID]bool
+	sessions  map[string]map[string][]byte
+	outbound  map[id.RoomID][]byte
+	inbound   map[id.RoomID]map[string][]byte
+	crossPriv CrossSigningPrivate
+	crossPub  map[id.UserID]CrossSigningSet
+	verified  map[id.UserID]map[string]bool
+	loaded    bool
 }
 
 // NewFileStore opens or creates a crypto store in dir.
@@ -50,6 +53,8 @@ func NewFileStore(dir string, key []byte) (*FileStore, error) {
 		sessions: map[string]map[string][]byte{},
 		outbound: map[id.RoomID][]byte{},
 		inbound:  map[id.RoomID]map[string][]byte{},
+		crossPub: map[id.UserID]CrossSigningSet{},
+		verified: map[id.UserID]map[string]bool{},
 	}, nil
 }
 
@@ -131,8 +136,90 @@ func (f *FileStore) loadLocked() error {
 	if err := f.loadMegolmLocked(); err != nil {
 		return err
 	}
+	if err := f.loadCrossSigningLocked(); err != nil {
+		return err
+	}
 	f.loaded = true
 	return nil
+}
+
+type fileCrossSigning struct {
+	Public   map[id.UserID]CrossSigningSet `json:"public"`
+	Verified map[id.UserID]map[string]bool `json:"verified"`
+}
+
+type fileCrossPrivate struct {
+	Master      string `json:"master"`
+	SelfSigning string `json:"self_signing"`
+	UserSigning string `json:"user_signing"`
+}
+
+func (f *FileStore) loadCrossSigningLocked() error {
+	if f.crossPub == nil {
+		f.crossPub = map[id.UserID]CrossSigningSet{}
+	}
+	if f.verified == nil {
+		f.verified = map[id.UserID]map[string]bool{}
+	}
+	raw, err := os.ReadFile(filepath.Join(f.dir, "cross-signing.pickle"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err == nil {
+		pt, err := OpenPickle(f.key, raw)
+		if err != nil {
+			return err
+		}
+		var priv fileCrossPrivate
+		if err := json.Unmarshal(pt, &priv); err != nil {
+			return err
+		}
+		master, err := decodeSeed(priv.Master)
+		if err != nil {
+			return err
+		}
+		self, err := decodeSeed(priv.SelfSigning)
+		if err != nil {
+			return err
+		}
+		user, err := decodeSeed(priv.UserSigning)
+		if err != nil {
+			return err
+		}
+		f.crossPriv = CrossSigningPrivate{Master: master, SelfSigning: self, UserSigning: user}
+	}
+	pubRaw, err := os.ReadFile(filepath.Join(f.dir, "cross-signing.json"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err == nil {
+		var snap fileCrossSigning
+		if err := json.Unmarshal(pubRaw, &snap); err != nil {
+			return err
+		}
+		if snap.Public != nil {
+			f.crossPub = snap.Public
+		}
+		if snap.Verified != nil {
+			f.verified = snap.Verified
+		}
+	}
+	return nil
+}
+
+func decodeSeed(s string) ([]byte, error) {
+	if s == "" {
+		return nil, nil
+	}
+	return id.DecodeUnpadded(s)
+}
+
+func (f *FileStore) persistCrossPublicLocked() error {
+	raw, err := json.Marshal(fileCrossSigning{Public: f.crossPub, Verified: f.verified})
+	if err != nil {
+		return err
+	}
+	return f.writeFile(filepath.Join(f.dir, "cross-signing.json"), raw)
 }
 
 func megolmOutboundName(roomID id.RoomID) string {
@@ -444,13 +531,113 @@ func (f *FileStore) Clear(ctx context.Context) error {
 	f.sessions = map[string]map[string][]byte{}
 	f.outbound = map[id.RoomID][]byte{}
 	f.inbound = map[id.RoomID]map[string][]byte{}
+	f.crossPriv = CrossSigningPrivate{}
+	f.crossPub = map[id.UserID]CrossSigningSet{}
+	f.verified = map[id.UserID]map[string]bool{}
 	f.loaded = true
 	_ = os.Remove(filepath.Join(f.dir, "account.pickle"))
 	_ = os.Remove(filepath.Join(f.dir, "devices.json"))
+	_ = os.Remove(filepath.Join(f.dir, "cross-signing.pickle"))
+	_ = os.Remove(filepath.Join(f.dir, "cross-signing.json"))
 	_ = os.RemoveAll(filepath.Join(f.dir, "sessions"))
 	_ = os.RemoveAll(filepath.Join(f.dir, "megolm-outbound"))
 	_ = os.RemoveAll(filepath.Join(f.dir, "megolm-inbound"))
 	return nil
+}
+
+func (f *FileStore) SaveCrossSigningPrivate(ctx context.Context, keys CrossSigningPrivate) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return err
+	}
+	f.crossPriv = clonePrivate(keys)
+	raw, err := json.Marshal(fileCrossPrivate{
+		Master:      id.EncodeUnpadded(keys.Master),
+		SelfSigning: id.EncodeUnpadded(keys.SelfSigning),
+		UserSigning: id.EncodeUnpadded(keys.UserSigning),
+	})
+	if err != nil {
+		return err
+	}
+	blob, err := SealPickle(f.key, raw)
+	if err != nil {
+		return err
+	}
+	return f.writeFile(filepath.Join(f.dir, "cross-signing.pickle"), blob)
+}
+
+func (f *FileStore) CrossSigningPrivate(ctx context.Context) (CrossSigningPrivate, error) {
+	if err := ctx.Err(); err != nil {
+		return CrossSigningPrivate{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return CrossSigningPrivate{}, err
+	}
+	return clonePrivate(f.crossPriv), nil
+}
+
+func (f *FileStore) SaveCrossSigningPublic(ctx context.Context, userID id.UserID, keys CrossSigningSet) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return err
+	}
+	prev := f.crossPub[userID]
+	if prev.Master != nil && keys.Master != nil && prev.Master.PublicKey != "" && prev.Master.PublicKey != keys.Master.PublicKey {
+		keys.MasterChanged = true
+		keys.PreviousMaster = prev.Master.PublicKey
+	}
+	f.crossPub[userID] = keys
+	return f.persistCrossPublicLocked()
+}
+
+func (f *FileStore) CrossSigningPublic(ctx context.Context, userID id.UserID) (CrossSigningSet, error) {
+	if err := ctx.Err(); err != nil {
+		return CrossSigningSet{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return CrossSigningSet{}, err
+	}
+	return f.crossPub[userID], nil
+}
+
+func (f *FileStore) MarkVerified(ctx context.Context, userID id.UserID, keyID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return err
+	}
+	if f.verified[userID] == nil {
+		f.verified[userID] = map[string]bool{}
+	}
+	f.verified[userID][keyID] = true
+	return f.persistCrossPublicLocked()
+}
+
+func (f *FileStore) Verified(ctx context.Context, userID id.UserID, keyID string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return false, err
+	}
+	return f.verified[userID][keyID], nil
 }
 
 func cloneBytes(p []byte) []byte {

@@ -189,8 +189,18 @@ func (c *Client) ensureSASKeys(ctx context.Context, verificationID string) error
 	ours := map[string]string{
 		"ed25519:" + string(sess.DeviceID): acct.IdentityKeys().Ed25519,
 	}
+	if own, err := c.crypto.CrossSigningPublic(ctx, sess.UserID); err != nil {
+		return err
+	} else if own.Master != nil {
+		ours["ed25519:"+own.Master.PublicKey] = own.Master.PublicKey
+	}
 	if err := c.ensureDeviceKeys(ctx, snap.OtherUser); err != nil {
 		return err
+	}
+	if snap.OtherUser != sess.UserID {
+		if _, err := c.QueryKeys(ctx, map[id.UserID][]id.DeviceID{snap.OtherUser: nil}); err != nil {
+			return err
+		}
 	}
 	cached, err := c.crypto.DeviceKeys(ctx, snap.OtherUser)
 	if err != nil {
@@ -199,6 +209,11 @@ func (c *Client) ensureSASKeys(ctx context.Context, verificationID string) error
 	theirs := map[string]string{}
 	if dk, ok := cached[snap.OtherDevice]; ok {
 		theirs["ed25519:"+string(snap.OtherDevice)] = dk.Ed25519
+	}
+	if set, err := c.crypto.CrossSigningPublic(ctx, snap.OtherUser); err != nil {
+		return err
+	} else if set.Master != nil {
+		theirs["ed25519:"+set.Master.PublicKey] = set.Master.PublicKey
 	}
 	if len(theirs) == 0 {
 		return fmt.Errorf("matcha: missing device keys for %s/%s", snap.OtherUser, snap.OtherDevice)
@@ -284,6 +299,11 @@ func (c *Client) handleVerificationMessage(ctx context.Context, msg crypto.Verif
 		}
 		if err := c.dispatchVerification(ctx, txn, reply); err != nil {
 			return err
+		}
+	}
+	if txn := cryptoTxn(msg); txn != "" {
+		if err := c.noteSASVerified(ctx, txn); err != nil {
+			c.log().Debug("cross-signing after SAS", "err", err)
 		}
 	}
 	return nil

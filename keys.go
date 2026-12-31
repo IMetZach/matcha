@@ -156,7 +156,22 @@ func (c *Client) QueryKeys(ctx context.Context, users map[id.UserID][]id.DeviceI
 		if err := c.crypto.SaveDeviceKeys(ctx, userID, parsed); err != nil {
 			return nil, err
 		}
+		if err := c.saveCrossSigningFromQuery(ctx, userID, resp); err != nil {
+			return nil, err
+		}
 		out[userID] = parsed
+	}
+	for userStr := range resp.MasterKeys {
+		userID, err := id.ParseUserID(userStr)
+		if err != nil {
+			continue
+		}
+		if _, ok := out[userID]; ok {
+			continue
+		}
+		if err := c.saveCrossSigningFromQuery(ctx, userID, resp); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
