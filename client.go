@@ -40,6 +40,9 @@ type Client struct {
 	secretKeyID    string
 	secrets        map[string]string
 	secretRequests map[string]secretRequest
+	backupKey      []byte
+	backupVersion  string
+	backupPublic   string
 }
 
 type secretRequest struct {

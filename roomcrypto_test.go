@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -22,28 +24,41 @@ type megolmRoom struct {
 	members  map[string]string
 }
 
+type megolmBackup struct {
+	version   string
+	algorithm string
+	auth      json.RawMessage
+	etag      int
+	rooms     map[string]map[string]api.KeyBackupData
+}
+
 type megolmHS struct {
-	mu       sync.Mutex
-	devices  map[string]*e2eDevice
-	byUser   map[string]map[string]*e2eDevice
-	rooms    map[string]*megolmRoom
-	changed  map[string][]string
-	eventSeq int
-	syncSeq  int
-	master   map[string]json.RawMessage
-	self     map[string]json.RawMessage
-	userSig  map[string]json.RawMessage
+	mu          sync.Mutex
+	devices     map[string]*e2eDevice
+	byUser      map[string]map[string]*e2eDevice
+	rooms       map[string]*megolmRoom
+	changed     map[string][]string
+	eventSeq    int
+	syncSeq     int
+	master      map[string]json.RawMessage
+	self        map[string]json.RawMessage
+	userSig     map[string]json.RawMessage
+	accountData map[string]map[string]json.RawMessage
+	backups     map[string]*megolmBackup
+	backupSeq   int
 }
 
 func newMegolmHS() *megolmHS {
 	return &megolmHS{
-		devices: map[string]*e2eDevice{},
-		byUser:  map[string]map[string]*e2eDevice{},
-		rooms:   map[string]*megolmRoom{},
-		changed: map[string][]string{},
-		master:  map[string]json.RawMessage{},
-		self:    map[string]json.RawMessage{},
-		userSig: map[string]json.RawMessage{},
+		devices:     map[string]*e2eDevice{},
+		byUser:      map[string]map[string]*e2eDevice{},
+		rooms:       map[string]*megolmRoom{},
+		changed:     map[string][]string{},
+		master:      map[string]json.RawMessage{},
+		self:        map[string]json.RawMessage{},
+		userSig:     map[string]json.RawMessage{},
+		accountData: map[string]map[string]json.RawMessage{},
+		backups:     map[string]*megolmBackup{},
 	}
 }
 
@@ -316,10 +331,164 @@ func (h *megolmHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			},
 			"device_unused_fallback_key_types": unused,
 		})
+	case strings.Contains(r.URL.Path, "/account_data/"):
+		h.serveAccountData(w, r)
+	case strings.HasPrefix(r.URL.Path, "/_matrix/client/v3/room_keys/"):
+		h.serveRoomKeys(w, r, dev)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"errcode":"M_UNRECOGNIZED"}`))
 	}
+}
+
+func (h *megolmHS) serveAccountData(w http.ResponseWriter, r *http.Request) {
+	parts := strings.Split(r.URL.Path, "/")
+	user := parts[5]
+	if decoded, err := url.PathUnescape(user); err == nil {
+		user = decoded
+	}
+	typ := parts[len(parts)-1]
+	if decoded, err := url.PathUnescape(typ); err == nil {
+		typ = decoded
+	}
+	if h.accountData[user] == nil {
+		h.accountData[user] = map[string]json.RawMessage{}
+	}
+	if r.Method == http.MethodPut {
+		body, _ := io.ReadAll(r.Body)
+		h.accountData[user][typ] = append(json.RawMessage(nil), body...)
+		_, _ = w.Write([]byte(`{}`))
+		return
+	}
+	raw, ok := h.accountData[user][typ]
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+		return
+	}
+	_, _ = w.Write(raw)
+}
+
+func (h *megolmHS) serveRoomKeys(w http.ResponseWriter, r *http.Request, dev *e2eDevice) {
+	backup := h.backups[dev.user]
+	switch {
+	case r.URL.Path == "/_matrix/client/v3/room_keys/version" && r.Method == http.MethodPost:
+		var body struct {
+			Algorithm string          `json:"algorithm"`
+			AuthData  json.RawMessage `json:"auth_data"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		h.backupSeq++
+		backup = &megolmBackup{
+			version:   itoa(h.backupSeq),
+			algorithm: body.Algorithm,
+			auth:      append(json.RawMessage(nil), body.AuthData...),
+			etag:      0,
+			rooms:     map[string]map[string]api.KeyBackupData{},
+		}
+		h.backups[dev.user] = backup
+		_ = json.NewEncoder(w).Encode(map[string]string{"version": backup.version})
+	case r.URL.Path == "/_matrix/client/v3/room_keys/version" && r.Method == http.MethodGet:
+		if backup == nil {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+			return
+		}
+		h.writeBackupVersion(w, backup)
+	case strings.HasPrefix(r.URL.Path, "/_matrix/client/v3/room_keys/version/"):
+		version := strings.TrimPrefix(r.URL.Path, "/_matrix/client/v3/room_keys/version/")
+		if backup == nil || backup.version != version {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+			h.writeBackupVersion(w, backup)
+		case http.MethodPut:
+			var body struct {
+				Algorithm string          `json:"algorithm"`
+				AuthData  json.RawMessage `json:"auth_data"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			backup.algorithm = body.Algorithm
+			backup.auth = append(json.RawMessage(nil), body.AuthData...)
+			_, _ = w.Write([]byte(`{}`))
+		case http.MethodDelete:
+			delete(h.backups, dev.user)
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	case r.URL.Path == "/_matrix/client/v3/room_keys/keys" || strings.HasPrefix(r.URL.Path, "/_matrix/client/v3/room_keys/keys/"):
+		if backup == nil || r.URL.Query().Get("version") != backup.version {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+			return
+		}
+		roomID := strings.TrimPrefix(r.URL.Path, "/_matrix/client/v3/room_keys/keys")
+		roomID = strings.TrimPrefix(roomID, "/")
+		switch r.Method {
+		case http.MethodGet:
+			if roomID == "" {
+				_ = json.NewEncoder(w).Encode(api.KeyBackupKeys{Rooms: h.backupRooms(backup)})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(api.RoomKeyBackup{Sessions: backup.rooms[roomID]})
+		case http.MethodPut:
+			var body api.KeyBackupKeys
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			for id, room := range body.Rooms {
+				if backup.rooms[id] == nil {
+					backup.rooms[id] = map[string]api.KeyBackupData{}
+				}
+				for sid, data := range room.Sessions {
+					backup.rooms[id][sid] = data
+				}
+			}
+			backup.etag++
+			_ = json.NewEncoder(w).Encode(api.KeyBackupUpdate{Count: h.backupCount(backup), ETag: itoa(backup.etag)})
+		case http.MethodDelete:
+			backup.rooms = map[string]map[string]api.KeyBackupData{}
+			backup.etag++
+			_ = json.NewEncoder(w).Encode(api.KeyBackupUpdate{Count: 0, ETag: itoa(backup.etag)})
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errcode":"M_UNRECOGNIZED"}`))
+	}
+}
+
+func (h *megolmHS) writeBackupVersion(w http.ResponseWriter, backup *megolmBackup) {
+	_ = json.NewEncoder(w).Encode(api.KeyBackupVersion{
+		Algorithm: backup.algorithm,
+		AuthData:  backup.auth,
+		Count:     h.backupCount(backup),
+		ETag:      itoa(backup.etag),
+		Version:   backup.version,
+	})
+}
+
+func (h *megolmHS) backupRooms(backup *megolmBackup) map[string]api.RoomKeyBackup {
+	out := map[string]api.RoomKeyBackup{}
+	for roomID, sessions := range backup.rooms {
+		copied := map[string]api.KeyBackupData{}
+		for sid, data := range sessions {
+			copied[sid] = data
+		}
+		out[roomID] = api.RoomKeyBackup{Sessions: copied}
+	}
+	return out
+}
+
+func (h *megolmHS) backupCount(backup *megolmBackup) int {
+	n := 0
+	for _, sessions := range backup.rooms {
+		n += len(sessions)
+	}
+	return n
 }
 
 func parseStatePath(path string) (roomID, evType, stateKey string) {

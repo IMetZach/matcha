@@ -400,6 +400,10 @@ func (c *Client) localSecret(ctx context.Context, name string) (string, error) {
 		if len(priv.UserSigning) > 0 {
 			return encodeSecretSeed(priv.UserSigning), nil
 		}
+	case crypto.SecretMegolmBackup:
+		if key := c.currentBackupKey(); len(key) == 32 {
+			return encodeSecretSeed(key), nil
+		}
 	}
 	return "", fmt.Errorf("matcha: secret %s is not available", name)
 }
@@ -428,6 +432,11 @@ func (c *Client) handleSecretSend(ctx context.Context, ev ToDeviceEvent) error {
 	if req.Name == crypto.SecretCrossSigningMaster || req.Name == crypto.SecretCrossSigningSelfSigning || req.Name == crypto.SecretCrossSigningUserSigning {
 		if err := c.restoreSecretIfComplete(ctx); err != nil {
 			return err
+		}
+	}
+	if req.Name == crypto.SecretMegolmBackup {
+		if raw, err := decodeSecretSeed(content.Secret); err == nil && len(raw) == 32 {
+			c.setBackupKey(raw, "", "")
 		}
 	}
 	sess := c.Session()

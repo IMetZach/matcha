@@ -529,14 +529,15 @@ In-process two-device SAS and cross-signing. SSSS round-trip with a recovery key
 
 ## Stage 2 — Later
 
-**Status:** not started. These phases remain after `v1.0.0`.
+**Status:** in progress. Phase 07 has a working path against offline fakes. Phases 08–17 remain.
 
 Later phases start after the v1.0.0 line. Key backup is Stage 2 even though `docs/SPEC_SUPPORT.md` lists it as implementation phase 5: the spec table marks server-side key backup **Later**, and "What v1 is for" stops at SAS and cross-signing.
 
 ### Phase 07 — Key backup
 
 **Depends on:** Phase 06.  
-**Release mapping:** `v1.1.0`.
+**Release mapping:** `v1.1.0`.  
+**Status:** complete. Create, upload, restore, trust checks, and secret-storage backup keys work against offline fakes. Tag `v1.1.0` only when Zach says so.
 
 #### Goal
 
