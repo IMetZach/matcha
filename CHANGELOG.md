@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Global and per-room account data get/set, with store updates after write and after `/sync`. Profiles can be read; the local user's display name and avatar can be set.
 - Authenticated media: `GET /_matrix/client/v1/media/config`, upload via `POST /_matrix/media/v3/upload`, and authenticated download and thumbnail. Deprecated unauthenticated `/_matrix/media/v3` download, thumbnail, and config paths are unused. Redirects are followed without putting the access token on the query string.
 - Read receipts (`m.read`, `m.read.private`), fully-read markers, `m.marked_unread`, unread counts from sync, and typing send/receive.
 - Redact events and apply room-version redaction rules on receive. The in-memory store rewrites redacted timeline and state content and records `unsigned.redacted_because`.

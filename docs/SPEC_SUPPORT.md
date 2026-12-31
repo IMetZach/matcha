@@ -163,8 +163,8 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Account data (Client Config) | [Client Config](https://spec.matrix.org/v1.20/client-server-api/#client-config) | Planned for v1 | Global and per-room account data. |
-| Profiles | [Profiles](https://spec.matrix.org/v1.20/client-server-api/#profiles) | Planned for v1 | Read display name and avatar; set the local user's profile. |
+| Account data (Client Config) | [Client Config](https://spec.matrix.org/v1.20/client-server-api/#client-config) | Implemented | Global and per-room account data, including store apply from `/sync`. |
+| Profiles | [Profiles](https://spec.matrix.org/v1.20/client-server-api/#profiles) | Implemented | Read display name and avatar; set the local user's profile. |
 | User directory | [User Directory](https://spec.matrix.org/v1.20/client-server-api/#user-directory) | Later | Homeserver user search. |
 | Ignoring users | [Ignoring Users](https://spec.matrix.org/v1.20/client-server-api/#ignoring-users) | Later | `m.ignored_user_list`. |
 | Invite permission | [Invite permission](https://spec.matrix.org/v1.20/client-server-api/#invite-permission) | Later | Who may invite this user. |
