@@ -28,7 +28,7 @@ Do not copy or depend on [mautrix-go](https://github.com/mautrix/go) (MPL-2.0). 
 
 ## Go version in go.mod
 
-This repository has no `go.mod` yet. When one is added, every suite `go.mod` uses a major.minor `go` line only (for example `go 1.27`), never a patch (`go 1.27.4`). Do not add a `toolchain` line.
+Every suite `go.mod` uses a major.minor `go` line only (for example `go 1.27`), never a patch (`go 1.27.4`). Do not add a `toolchain` line.
 
 A patch, or a `toolchain` line that names a newer release, makes `GOTOOLCHAIN=local` fail on an older Go. Offline distro builds cannot download a toolchain. A major.minor line stays portable.
 
@@ -44,7 +44,7 @@ Keep `CGO_ENABLED=0`. Do not import `C` or add a dependency that requires cgo.
 
 ## Spec support
 
-Planned Matrix coverage is in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). That file is a roadmap. It does not claim that any area is implemented.
+Matrix coverage is in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Status values say whether a row is implemented, planned, later, or out of scope.
 
 ## Commit and review
 

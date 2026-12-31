@@ -4,7 +4,7 @@ Matcha is a pure-Go, cgo-free Matrix client library. It is the planned Matrix ba
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for changelog, license, dependency, and Go rules.
 
-This repository currently has documentation only. Spec coverage plans live in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Nothing in that roadmap is implemented yet.
+Phase 01 work is in progress. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path against offline fakes.
 
 ## Changelog
 
@@ -14,7 +14,7 @@ This repository currently has documentation only. Spec coverage plans live in [d
 - Keep earlier version sections. Newest release stays first. Dates are ISO 8601 (`YYYY-MM-DD`).
 - A release moves the Unreleased groups under a new `## [vX.Y.Z] - YYYY-MM-DD` heading, leaves `## [Unreleased]` in place (empty groups omitted), and updates the compare links at the bottom. Older versions stay in the file.
 - Do not invent a tag or a compare URL for a version that does not exist. Matcha has no tags yet, so history stays under Unreleased until the first tag.
-- No workflow or script may overwrite, regenerate, or delete `CHANGELOG.md`. This repository currently has no workflows. If one is added later, it appends or moves Unreleased entries and keeps every earlier version.
+- No workflow or script may overwrite, regenerate, or delete `CHANGELOG.md`. If a workflow is added later, it appends or moves Unreleased entries and keeps every earlier version.
 
 ## Go version
 

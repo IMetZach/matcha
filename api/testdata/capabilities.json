@@ -1,0 +1,19 @@
+{
+  "capabilities": {
+    "com.example.custom.ratelimit": {
+      "max_requests_per_hour": 600
+    },
+    "m.change_password": {
+      "enabled": false
+    },
+    "m.room_versions": {
+      "available": {
+        "1": "stable",
+        "2": "stable",
+        "12": "stable",
+        "test-version": "unstable"
+      },
+      "default": "12"
+    }
+  }
+}

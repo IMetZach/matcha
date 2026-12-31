@@ -1,6 +1,6 @@
 # Spec support roadmap
 
-Matcha is a pure-Go, cgo-free Matrix **client** library. This file is a roadmap of Matrix specification areas Matcha intends to cover. **Nothing listed here is implemented yet.** Status values are planning labels, not claims of support.
+Matcha is a pure-Go, cgo-free Matrix **client** library. This file is a roadmap of Matrix specification areas Matcha intends to cover. Rows marked **Implemented** have a working path in the library; other status values remain planning labels.
 
 ## Spec version
 
@@ -19,11 +19,12 @@ The Matrix specification is licensed under the Apache License, Version 2.0.
 
 | Status | Meaning |
 | --- | --- |
+| **Implemented** | The library has a working path for this row, covered by offline tests. |
 | **Planned for v1** | Needed for a usable client library that LibNuri and Bento can build on. |
 | **Later** | Useful, but not required for the first usable library. |
 | **Out of scope** | Server-side, identity-service product work, or anything a client library does not need. |
 
-Every row is **not implemented yet**.
+Rows that are not **Implemented** are not claimed as support.
 
 ## Implementation phase order
 
@@ -47,10 +48,10 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| API standards, errors, rate limits, transaction IDs | [API Standards](https://spec.matrix.org/v1.20/client-server-api/#api-standards) | Planned for v1 | JSON over HTTPS, standard error codes, `M_LIMIT_EXCEEDED` backoff, txn IDs on send. |
-| Server discovery | [Server Discovery](https://spec.matrix.org/v1.20/client-server-api/#server-discovery) | Planned for v1 | `GET /.well-known/matrix/client`. v1.20 requires following 30x redirects ([MSC4402](https://github.com/matrix-org/matrix-spec-proposals/pull/4402)). |
-| API versions | [API Versions](https://spec.matrix.org/v1.20/client-server-api/#api-versions) | Planned for v1 | `GET /_matrix/client/versions` to learn what the homeserver speaks. |
-| Capabilities negotiation | [Capabilities negotiation](https://spec.matrix.org/v1.20/client-server-api/#capabilities-negotiation) | Planned for v1 | Room versions, password change, and related flags. |
+| API standards, errors, rate limits, transaction IDs | [API Standards](https://spec.matrix.org/v1.20/client-server-api/#api-standards) | Implemented | JSON over HTTP, standard error codes, `M_LIMIT_EXCEEDED` backoff, txn ID helper. |
+| Server discovery | [Server Discovery](https://spec.matrix.org/v1.20/client-server-api/#server-discovery) | Implemented | `GET /.well-known/matrix/client`. Follows 30x redirects and falls back on 404. |
+| API versions | [API Versions](https://spec.matrix.org/v1.20/client-server-api/#api-versions) | Implemented | `GET /_matrix/client/versions`. |
+| Capabilities negotiation | [Capabilities negotiation](https://spec.matrix.org/v1.20/client-server-api/#capabilities-negotiation) | Implemented | Typed `/capabilities`, including room versions and password change. |
 | Filtering | [Filtering](https://spec.matrix.org/v1.20/client-server-api/#filtering) | Planned for v1 | Sync filters, including lazy-loading members. |
 | Events | [Events](https://spec.matrix.org/v1.20/client-server-api/#events) | Planned for v1 | Room event format, stripped state, size limits. |
 | Syncing | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Planned for v1 | `GET /_matrix/client/v3/sync` long-poll, `next_batch`, limited timelines, `/messages` gap fill. |
@@ -217,7 +218,7 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | Application Service API | [Application Service API](https://spec.matrix.org/v1.20/application-service-api/) | Out of scope | Bridges and appservices. |
 | Identity Service API | [Identity Service API](https://spec.matrix.org/v1.20/identity-service-api/) | Out of scope | Matcha is not an identity service and does not treat 3PID lookup as a product focus. |
 | Push Gateway API | [Push Gateway API](https://spec.matrix.org/v1.20/push-gateway-api/) | Out of scope | See push section above. |
-| Appendices (identifiers, base64) | [Appendices](https://spec.matrix.org/v1.20/appendices/) | Planned for v1 | User IDs, room IDs, aliases, unpadded base64. Supporting grammar, not a user-facing feature. |
+| Appendices (identifiers, base64) | [Appendices](https://spec.matrix.org/v1.20/appendices/) | Implemented | User IDs, room IDs, event IDs, aliases, device IDs, server names, unpadded base64. |
 
 ## MSCs not in v1.20
 

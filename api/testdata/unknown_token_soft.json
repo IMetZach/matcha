@@ -1,0 +1,5 @@
+{
+  "errcode": "M_UNKNOWN_TOKEN",
+  "error": "Soft logged out",
+  "soft_logout": true
+}
