@@ -356,7 +356,11 @@ func (c *Client) resolveURL(req Request) (string, error) {
 		if !strings.HasPrefix(path, "/") {
 			path = "/" + path
 		}
-		u.Path = strings.TrimRight(base.Path, "/") + path
+		joined := strings.TrimRight(base.Path, "/") + path
+		u.Path = joined
+		if escaped := escapeURLPath(joined); escaped != joined {
+			u.RawPath = escaped
+		}
 		u.RawQuery = ""
 	}
 	if len(req.Query) > 0 {
@@ -398,6 +402,20 @@ func parseBaseURL(raw string) (*url.URL, error) {
 func cloneURL(u *url.URL) *url.URL {
 	c := *u
 	return &c
+}
+
+// escapeURLPath percent-encodes each path segment. Callers pass unescaped
+// Matrix identifiers; '#' and other reserved characters must not leak into
+// the request target unencoded.
+func escapeURLPath(path string) string {
+	if path == "" {
+		return "/"
+	}
+	parts := strings.Split(path, "/")
+	for i, p := range parts {
+		parts[i] = url.PathEscape(p)
+	}
+	return strings.Join(parts, "/")
 }
 
 func requestPath(req Request) string {

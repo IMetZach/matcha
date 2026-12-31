@@ -56,7 +56,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Events | [Events](https://spec.matrix.org/v1.20/client-server-api/#events) | Implemented | Room event format, stripped state, size limits. |
 | Syncing | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Implemented | `GET /_matrix/client/v3/sync` long-poll, `next_batch`, limited timelines, `/messages` gap fill. |
 | Historical events | [Getting events for a room](https://spec.matrix.org/v1.20/client-server-api/#getting-events-for-a-room) | Implemented | `/messages` and single event fetch. `/context` stays Later (see Event Context). |
-| Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Planned for v1 | State and message send with txn IDs. |
+| Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Planned for v1 | State send is in place. Message send with txn IDs lands in Phase 03. |
 | Redactions | [Redactions](https://spec.matrix.org/v1.20/client-server-api/#redactions) | Planned for v1 | Redact events; apply room-version redaction rules on receive. |
 | Event relationships | [Forming relationships between events](https://spec.matrix.org/v1.20/client-server-api/#forming-relationships-between-events) | Planned for v1 | `/relations` used by edits, reactions, replies, and threads. |
 | Web browser clients | [Web Browser Clients](https://spec.matrix.org/v1.20/client-server-api/#web-browser-clients) | Out of scope | CORS and browser-only rules. Matcha is a Go library. |
@@ -99,23 +99,23 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Room versions 1–12 | [Room Versions](https://spec.matrix.org/v1.20/rooms/) | Planned for v1 | All listed versions are stable. Default for new rooms is 12. Clients join rooms of any stable version; they do not run federation state resolution. |
-| Create, join, leave, forget, invite | [Rooms](https://spec.matrix.org/v1.20/client-server-api/#rooms) | Planned for v1 | Including join by ID or alias. |
+| Room versions 1–12 | [Room Versions](https://spec.matrix.org/v1.20/rooms/) | Implemented | All listed versions are stable. Default for new rooms is 12. Clients join rooms of any stable version the homeserver offers; they do not run federation state resolution. The minimum supported set stays an open decision. |
+| Create, join, leave, forget, invite | [Rooms](https://spec.matrix.org/v1.20/client-server-api/#rooms) | Implemented | Including join by ID or alias. |
 | Knocking | [Knocking on rooms](https://spec.matrix.org/v1.20/client-server-api/#knocking-on-rooms) | Later | Room versions 7+. |
 | Restricted join rules | [Restricted rooms](https://spec.matrix.org/v1.20/client-server-api/#restricted-rooms) | Later | Versions 8+ (`restricted`, `knock_restricted`). |
-| Kick, ban, unban | [Room membership](https://spec.matrix.org/v1.20/client-server-api/#room-membership) | Planned for v1 | Basic moderation a chat client exposes. |
-| Room aliases and directory listing | [Room aliases](https://spec.matrix.org/v1.20/client-server-api/#room-aliases), [Published room directory](https://spec.matrix.org/v1.20/client-server-api/#published-room-directory) | Planned for v1 | Resolve and list aliases. Publishing to the public directory can wait. |
+| Kick, ban, unban | [Room membership](https://spec.matrix.org/v1.20/client-server-api/#room-membership) | Implemented | Basic moderation a chat client exposes. |
+| Room aliases and directory listing | [Room aliases](https://spec.matrix.org/v1.20/client-server-api/#room-aliases), [Published room directory](https://spec.matrix.org/v1.20/client-server-api/#published-room-directory) | Implemented | Resolve and list aliases. Publishing to the public directory can wait. |
 | Public rooms | [Published room directory](https://spec.matrix.org/v1.20/client-server-api/#published-room-directory) | Later | Directory browse/search. |
 | Room summaries | [Room Summaries](https://spec.matrix.org/v1.20/client-server-api/#room-summaries) | Later | Peek-style summary without join. |
-| Room state | [Rooms](https://spec.matrix.org/v1.20/client-server-api/#rooms) | Planned for v1 | Get/set state: create, member, join rules, power levels, name, topic, avatar, canonical alias, encryption, tombstone. |
-| Power levels | [Permissions](https://spec.matrix.org/v1.20/client-server-api/#permissions) | Planned for v1 | Read levels to know what the user can send. Editing levels can follow. |
-| Room upgrades | [Room Upgrades](https://spec.matrix.org/v1.20/client-server-api/#room-upgrades) | Planned for v1 | Follow `m.room.tombstone` so upgraded rooms stay reachable. Initiating an upgrade can wait. |
-| Room history visibility | [Room History Visibility](https://spec.matrix.org/v1.20/client-server-api/#room-history-visibility) | Planned for v1 | Needed to interpret history and, later, encrypted history sharing. |
-| Direct messaging | [Direct Messaging](https://spec.matrix.org/v1.20/client-server-api/#direct-messaging) | Planned for v1 | `m.direct` account data. |
+| Room state | [Rooms](https://spec.matrix.org/v1.20/client-server-api/#rooms) | Implemented | Get/set state: create, member, join rules, power levels, name, topic, avatar, canonical alias, encryption, tombstone. |
+| Power levels | [Permissions](https://spec.matrix.org/v1.20/client-server-api/#permissions) | Implemented | Read levels to know what the user can send. Editing levels can follow. |
+| Room upgrades | [Room Upgrades](https://spec.matrix.org/v1.20/client-server-api/#room-upgrades) | Implemented | Follow `m.room.tombstone` so upgraded rooms stay reachable. Initiating an upgrade can wait. |
+| Room history visibility | [Room History Visibility](https://spec.matrix.org/v1.20/client-server-api/#room-history-visibility) | Implemented | Needed to interpret history and, later, encrypted history sharing. |
+| Direct messaging | [Direct Messaging](https://spec.matrix.org/v1.20/client-server-api/#direct-messaging) | Implemented | `m.direct` account data. |
 | Room tagging | [Room Tagging](https://spec.matrix.org/v1.20/client-server-api/#room-tagging) | Later | `m.favourite`, `m.lowpriority`, custom tags. |
 | Spaces | [Spaces](https://spec.matrix.org/v1.20/client-server-api/#spaces) | Later | `m.space.child` / hierarchy. A usable first client can treat rooms as a flat list. |
 | Room previews | [Room Previews](https://spec.matrix.org/v1.20/client-server-api/#room-previews) | Later | World-readable history without join. |
-| Instant messaging room info | [Instant Messaging](https://spec.matrix.org/v1.20/client-server-api/#instant-messaging) | Planned for v1 | Name and topic as part of day-to-day room use. |
+| Instant messaging room info | [Instant Messaging](https://spec.matrix.org/v1.20/client-server-api/#instant-messaging) | Implemented | Name and topic as part of day-to-day room use. |
 | Server ACLs | [Server Access Control Lists (ACLs) for rooms](https://spec.matrix.org/v1.20/client-server-api/#server-access-control-lists-acls-for-rooms) | Out of scope | Federation control. A client library does not enforce ACLs. |
 
 ## Messaging and relations

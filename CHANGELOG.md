@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Room create, join by ID or alias, leave, forget, invite, kick, ban, and unban. State get/set for create, member, join rules, power levels (read), name, topic, avatar, canonical alias, encryption, tombstone, and history visibility. Alias resolve and list. `m.direct` account data. Path segments with Matrix identifiers are percent-encoded.
 - `/sync` long-poll loop with stored `next_batch`, filter upload and inline filters (including lazy-loading members), `/messages` gap fill for limited timelines, and single-event fetch. Cancelling the sync context or an expired token stops the loop.
 - Client-Server event types in `event` (`Event`, `StrippedState`, unsigned fields, size-limit checks) and `store.EventStore` with an in-memory `store.Memory` for sync tokens, room state, timelines, account data, and membership.
 - Module `github.com/IMetZach/matcha` (`go 1.27`, no toolchain line), identifier types and unpadded base64 in `id`, and an HTTP client in `api` with Bearer-only tokens, typed Matrix errors, `M_LIMIT_EXCEEDED` retries, and a transaction ID helper.
