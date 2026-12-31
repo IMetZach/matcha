@@ -281,10 +281,15 @@ func (c *Client) EncryptionAlgorithm(ctx context.Context, roomID id.RoomID) (str
 	return ev.ContentString("algorithm"), nil
 }
 
-// SetEncryption sets m.room.encryption. Sending encrypted events lands
-// with Megolm.
+// SetEncryption sets m.room.encryption. Megolm defaults are a one-week
+// rotation period and 100 messages.
 func (c *Client) SetEncryption(ctx context.Context, roomID id.RoomID, algorithm string) error {
-	return c.setNamedState(ctx, roomID, event.TypeEncryption, map[string]string{"algorithm": algorithm})
+	content := map[string]any{"algorithm": algorithm}
+	if algorithm == "m.megolm.v1.aes-sha2" {
+		content["rotation_period_ms"] = 604800000
+		content["rotation_period_msgs"] = 100
+	}
+	return c.setNamedState(ctx, roomID, event.TypeEncryption, content)
 }
 
 // HistoryVisibility returns m.room.history_visibility, defaulting to shared.

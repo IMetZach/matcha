@@ -245,6 +245,7 @@ func (c *Client) clearCrypto() {
 	c.sessions = map[string][]*olm.Session{}
 	c.sessionsLoaded = map[string]bool{}
 	c.sessionMu.Unlock()
+	c.clearMegolm()
 }
 
 func (c *Client) applyDeviceLists(ctx context.Context, lists api.DeviceLists) error {

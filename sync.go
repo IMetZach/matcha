@@ -142,8 +142,14 @@ func (c *Client) applySync(ctx context.Context, since string, resp *api.SyncResp
 			return err
 		}
 	}
+	if err := c.catchUpDeviceLists(ctx, since, resp.NextBatch); err != nil {
+		return err
+	}
 	if err := c.applyDeviceLists(ctx, resp.DeviceLists); err != nil {
 		return err
+	}
+	if err := c.refreshTrackedKeys(ctx); err != nil {
+		c.log().Debug("device list refresh failed", "err", err)
 	}
 	if err := c.processToDevice(ctx, resp.ToDevice.Events); err != nil {
 		return err
@@ -221,6 +227,9 @@ func (c *Client) applyJoined(ctx context.Context, roomID id.RoomID, room api.Joi
 		return err
 	}
 	if err := c.applyRoomRedactions(ctx, roomID); err != nil {
+		return err
+	}
+	if err := c.noteRoomCrypto(ctx, roomID, append(append([]event.Event{}, room.State.Events...), timeline...)); err != nil {
 		return err
 	}
 	c.applyEphemeral(roomID, room.Ephemeral.Events, room.UnreadNotifications, room.UnreadThreadNotifications)
