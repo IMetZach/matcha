@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pure-Go Megolm v1 group ratchet: outbound and inbound sessions, session share and export, message-index replay protection, ratchet fast-forward, pickling, and a decrypt fuzz target. `crypto.Store` persists inbound and outbound group-session pickles.
 - Olm account and session pickling, plus `crypto.FileStore` so identity keys, one-time keys, and sessions survive a process restart. Hard logout clears the store.
 - Encrypted to-device messaging (`m.room.encrypted` with Olm), send-to-device, one-time key replenish, and fallback key rotation. To-device decrypt failures are typed `crypto.DecryptError`.
 - Pure-Go Olm v1 sessions: pre-key and normal messages, out-of-order decrypt, and a decrypt fuzz target.

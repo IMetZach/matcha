@@ -23,6 +23,8 @@ type FileStore struct {
 	outdated map[id.UserID]bool
 	tracked  map[id.UserID]bool
 	sessions map[string]map[string][]byte
+	outbound map[id.RoomID][]byte
+	inbound  map[id.RoomID]map[string][]byte
 	loaded   bool
 }
 
@@ -46,6 +48,8 @@ func NewFileStore(dir string, key []byte) (*FileStore, error) {
 		outdated: map[id.UserID]bool{},
 		tracked:  map[id.UserID]bool{},
 		sessions: map[string]map[string][]byte{},
+		outbound: map[id.RoomID][]byte{},
+		inbound:  map[id.RoomID]map[string][]byte{},
 	}, nil
 }
 
@@ -124,8 +128,92 @@ func (f *FileStore) loadLocked() error {
 		}
 		f.sessions[meta.SenderKey][meta.SessionID] = inner
 	}
+	if err := f.loadMegolmLocked(); err != nil {
+		return err
+	}
 	f.loaded = true
 	return nil
+}
+
+func megolmOutboundName(roomID id.RoomID) string {
+	return id.EncodeUnpadded([]byte(roomID)) + ".pickle"
+}
+
+func megolmInboundName(roomID id.RoomID, sessionID string) string {
+	return id.EncodeUnpadded([]byte(string(roomID)+"\x00"+sessionID)) + ".pickle"
+}
+
+func (f *FileStore) loadMegolmLocked() error {
+	outDir := filepath.Join(f.dir, "megolm-outbound")
+	entries, err := os.ReadDir(outDir)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() || filepath.Ext(e.Name()) != ".pickle" {
+			continue
+		}
+		blob, err := os.ReadFile(filepath.Join(outDir, e.Name()))
+		if err != nil {
+			return err
+		}
+		pt, err := OpenPickle(f.key, blob)
+		if err != nil {
+			return err
+		}
+		var meta megolmOutMeta
+		if err := json.Unmarshal(pt, &meta); err != nil {
+			return err
+		}
+		inner, err := id.DecodeUnpadded(meta.Pickle)
+		if err != nil {
+			return err
+		}
+		f.outbound[id.RoomID(meta.RoomID)] = inner
+	}
+	inDir := filepath.Join(f.dir, "megolm-inbound")
+	entries, err = os.ReadDir(inDir)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() || filepath.Ext(e.Name()) != ".pickle" {
+			continue
+		}
+		blob, err := os.ReadFile(filepath.Join(inDir, e.Name()))
+		if err != nil {
+			return err
+		}
+		pt, err := OpenPickle(f.key, blob)
+		if err != nil {
+			return err
+		}
+		var meta megolmInMeta
+		if err := json.Unmarshal(pt, &meta); err != nil {
+			return err
+		}
+		inner, err := id.DecodeUnpadded(meta.Pickle)
+		if err != nil {
+			return err
+		}
+		rid := id.RoomID(meta.RoomID)
+		if f.inbound[rid] == nil {
+			f.inbound[rid] = map[string][]byte{}
+		}
+		f.inbound[rid][meta.SessionID] = inner
+	}
+	return nil
+}
+
+type megolmOutMeta struct {
+	RoomID string `json:"room_id"`
+	Pickle string `json:"pickle"`
+}
+
+type megolmInMeta struct {
+	RoomID    string `json:"room_id"`
+	SessionID string `json:"session_id"`
+	Pickle    string `json:"pickle"`
 }
 
 type fileDevices struct {
@@ -354,9 +442,135 @@ func (f *FileStore) Clear(ctx context.Context) error {
 	f.outdated = map[id.UserID]bool{}
 	f.tracked = map[id.UserID]bool{}
 	f.sessions = map[string]map[string][]byte{}
+	f.outbound = map[id.RoomID][]byte{}
+	f.inbound = map[id.RoomID]map[string][]byte{}
 	f.loaded = true
 	_ = os.Remove(filepath.Join(f.dir, "account.pickle"))
 	_ = os.Remove(filepath.Join(f.dir, "devices.json"))
 	_ = os.RemoveAll(filepath.Join(f.dir, "sessions"))
+	_ = os.RemoveAll(filepath.Join(f.dir, "megolm-outbound"))
+	_ = os.RemoveAll(filepath.Join(f.dir, "megolm-inbound"))
 	return nil
+}
+
+func cloneBytes(p []byte) []byte {
+	if p == nil {
+		return nil
+	}
+	cp := make([]byte, len(p))
+	copy(cp, p)
+	return cp
+}
+
+func (f *FileStore) SaveOutboundGroupSession(ctx context.Context, roomID id.RoomID, pickle []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return err
+	}
+	f.outbound[roomID] = cloneBytes(pickle)
+	if err := os.MkdirAll(filepath.Join(f.dir, "megolm-outbound"), 0o700); err != nil {
+		return err
+	}
+	meta, err := json.Marshal(megolmOutMeta{RoomID: string(roomID), Pickle: id.EncodeUnpadded(pickle)})
+	if err != nil {
+		return err
+	}
+	sealed, err := SealPickle(f.key, meta)
+	if err != nil {
+		return err
+	}
+	return f.writeFile(filepath.Join(f.dir, "megolm-outbound", megolmOutboundName(roomID)), sealed)
+}
+
+func (f *FileStore) OutboundGroupSession(ctx context.Context, roomID id.RoomID) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return nil, err
+	}
+	return cloneBytes(f.outbound[roomID]), nil
+}
+
+func (f *FileStore) DeleteOutboundGroupSession(ctx context.Context, roomID id.RoomID) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return err
+	}
+	delete(f.outbound, roomID)
+	_ = os.Remove(filepath.Join(f.dir, "megolm-outbound", megolmOutboundName(roomID)))
+	return nil
+}
+
+func (f *FileStore) SaveInboundGroupSession(ctx context.Context, roomID id.RoomID, sessionID string, pickle []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return err
+	}
+	if f.inbound[roomID] == nil {
+		f.inbound[roomID] = map[string][]byte{}
+	}
+	f.inbound[roomID][sessionID] = cloneBytes(pickle)
+	if err := os.MkdirAll(filepath.Join(f.dir, "megolm-inbound"), 0o700); err != nil {
+		return err
+	}
+	meta, err := json.Marshal(megolmInMeta{
+		RoomID:    string(roomID),
+		SessionID: sessionID,
+		Pickle:    id.EncodeUnpadded(pickle),
+	})
+	if err != nil {
+		return err
+	}
+	sealed, err := SealPickle(f.key, meta)
+	if err != nil {
+		return err
+	}
+	return f.writeFile(filepath.Join(f.dir, "megolm-inbound", megolmInboundName(roomID, sessionID)), sealed)
+}
+
+func (f *FileStore) InboundGroupSession(ctx context.Context, roomID id.RoomID, sessionID string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return nil, err
+	}
+	if f.inbound[roomID] == nil {
+		return nil, nil
+	}
+	return cloneBytes(f.inbound[roomID][sessionID]), nil
+}
+
+func (f *FileStore) InboundGroupSessions(ctx context.Context, roomID id.RoomID) (map[string][]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.loadLocked(); err != nil {
+		return nil, err
+	}
+	src := f.inbound[roomID]
+	out := make(map[string][]byte, len(src))
+	for k, v := range src {
+		out[k] = cloneBytes(v)
+	}
+	return out, nil
 }
