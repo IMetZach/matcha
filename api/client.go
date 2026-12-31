@@ -77,6 +77,9 @@ type Request struct {
 	EmptyBody bool
 	// Accept defaults to application/json.
 	Accept string
+	// MaxBodyBytes caps the response body. Zero uses the default 16 MiB
+	// JSON limit. Media downloads set a higher cap.
+	MaxBodyBytes int64
 }
 
 // Response holds status and raw body after a successful or failed call.
@@ -101,6 +104,7 @@ func New(opts Options) (*Client, error) {
 		// takes a context. Callers may still pass their own HTTPClient.
 		c.httpClient = &http.Client{}
 	}
+	c.httpClient = wrapHTTPClient(c.httpClient)
 	if c.logger == nil {
 		c.logger = slog.New(slog.DiscardHandler)
 	}
@@ -242,12 +246,16 @@ func (c *Client) doOnce(ctx context.Context, req Request) (*Response, time.Durat
 	}
 	defer httpResp.Body.Close()
 
-	body, err := io.ReadAll(io.LimitReader(httpResp.Body, maxBodyBytes+1))
+	limit := int64(maxBodyBytes)
+	if req.MaxBodyBytes > 0 {
+		limit = req.MaxBodyBytes
+	}
+	body, err := io.ReadAll(io.LimitReader(httpResp.Body, limit+1))
 	if err != nil {
 		return nil, 0, fmt.Errorf("api: read body: %w", err)
 	}
-	if len(body) > maxBodyBytes {
-		return nil, 0, fmt.Errorf("api: response body exceeds %d bytes", maxBodyBytes)
+	if int64(len(body)) > limit {
+		return nil, 0, fmt.Errorf("api: response body exceeds %d bytes", limit)
 	}
 
 	out := &Response{
@@ -442,4 +450,37 @@ func (c *Client) PostJSON(ctx context.Context, path string, auth bool, body, des
 func (c *Client) PutJSON(ctx context.Context, path string, auth bool, body, dest any) error {
 	_, err := c.Do(ctx, Request{Method: http.MethodPut, Path: path, Auth: auth, Body: body, Dest: dest})
 	return err
+}
+
+const maxHTTPRedirects = 10
+
+// wrapHTTPClient clones base and installs redirect rules that keep Bearer
+// tokens off a different origin. Go's default copies Authorization to
+// another port on the same hostname, which would leak the token to a CDN.
+func wrapHTTPClient(base *http.Client) *http.Client {
+	if base == nil {
+		base = &http.Client{}
+	}
+	clone := *base
+	if clone.CheckRedirect == nil {
+		clone.CheckRedirect = safeCheckRedirect
+	}
+	return &clone
+}
+
+func safeCheckRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= maxHTTPRedirects {
+		return fmt.Errorf("api: stopped after %d redirects", maxHTTPRedirects)
+	}
+	if req.URL != nil && req.URL.Query().Get("access_token") != "" {
+		return fmt.Errorf("api: redirect URL must not carry an access token")
+	}
+	if len(via) > 0 && via[0].URL != nil && req.URL != nil && !sameOrigin(via[0].URL, req.URL) {
+		req.Header.Del("Authorization")
+	}
+	return nil
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
 }

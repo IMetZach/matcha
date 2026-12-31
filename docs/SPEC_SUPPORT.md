@@ -154,7 +154,7 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Authenticated media | [Content repository](https://spec.matrix.org/v1.20/client-server-api/#content-repository) | Planned for v1 | Upload, `GET /_matrix/client/v1/media/config`, authenticated download and thumbnail. Unauthenticated `/_matrix/media/v3/*` is deprecated since v1.11. |
+| Authenticated media | [Content repository](https://spec.matrix.org/v1.20/client-server-api/#content-repository) | Implemented | Upload, `GET /_matrix/client/v1/media/config`, authenticated download and thumbnail. Unauthenticated `/_matrix/media/v3/*` is deprecated since v1.11 and unused. |
 | Encrypted attachments | [Sending encrypted attachments](https://spec.matrix.org/v1.20/client-server-api/#sending-encrypted-attachments) | Planned for v1 | AES-CTR file encryption for encrypted rooms. Lands with Megolm. |
 | URL previews | [Content repository](https://spec.matrix.org/v1.20/client-server-api/#content-repository) | Later | `preview_url` and the v1.20 `m.preview_url` capability. |
 | Media preview configuration | [Media preview configuration](https://spec.matrix.org/v1.20/client-server-api/#media-preview-configuration) | Later | Added in v1.20 ([MSC4278](https://github.com/matrix-org/matrix-spec-proposals/pull/4278)). |
