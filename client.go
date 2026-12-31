@@ -31,6 +31,7 @@ type Client struct {
 	sessionsLoaded map[string]bool
 	sessionMu      sync.Mutex
 	pickleKey      []byte
+	megolm         megolmState
 }
 
 type ephemeralState struct {
@@ -86,6 +87,7 @@ func New(opts Options) (*Client, error) {
 		sessions:       map[string][]*olm.Session{},
 		sessionsLoaded: map[string]bool{},
 		pickleKey:      pickleKey,
+		megolm:         newMegolmState(),
 		ephem: ephemeralState{
 			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
 			typing:       map[id.RoomID][]id.UserID{},

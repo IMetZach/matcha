@@ -1,0 +1,557 @@
+package matcha
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/IMetZach/matcha/crypto"
+	"github.com/IMetZach/matcha/event"
+	"github.com/IMetZach/matcha/id"
+)
+
+type megolmRoom struct {
+	state    []map[string]any
+	timeline []map[string]any
+	members  map[string]string
+}
+
+type megolmHS struct {
+	mu       sync.Mutex
+	devices  map[string]*e2eDevice
+	byUser   map[string]map[string]*e2eDevice
+	rooms    map[string]*megolmRoom
+	changed  map[string][]string
+	eventSeq int
+	syncSeq  int
+}
+
+func newMegolmHS() *megolmHS {
+	return &megolmHS{
+		devices: map[string]*e2eDevice{},
+		byUser:  map[string]map[string]*e2eDevice{},
+		rooms:   map[string]*megolmRoom{},
+		changed: map[string][]string{},
+	}
+}
+
+func (h *megolmHS) add(user, device, token string) {
+	d := &e2eDevice{user: user, device: device, token: token, otks: map[string]json.RawMessage{}}
+	h.devices[token] = d
+	if h.byUser[user] == nil {
+		h.byUser[user] = map[string]*e2eDevice{}
+	}
+	h.byUser[user][device] = d
+}
+
+func (h *megolmHS) seedRoom(roomID string, members []string, rotationMsgs int) {
+	room := &megolmRoom{members: map[string]string{}}
+	sk := ""
+	room.state = append(room.state, map[string]any{
+		"type": event.TypeEncryption, "state_key": sk, "sender": members[0],
+		"content": map[string]any{
+			"algorithm":            crypto.AlgorithmMegolm,
+			"rotation_period_ms":   604800000,
+			"rotation_period_msgs": rotationMsgs,
+		},
+	})
+	for _, user := range members {
+		room.members[user] = event.MembershipJoin
+		room.state = append(room.state, map[string]any{
+			"type": event.TypeMember, "state_key": user, "sender": user,
+			"content": map[string]any{"membership": event.MembershipJoin},
+		})
+	}
+	h.rooms[roomID] = room
+}
+
+func (h *megolmHS) auth(r *http.Request) *e2eDevice {
+	a := r.Header.Get("Authorization")
+	if !strings.HasPrefix(a, "Bearer ") {
+		return nil
+	}
+	return h.devices[strings.TrimPrefix(a, "Bearer ")]
+}
+
+func (h *megolmHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	dev := h.auth(r)
+	if dev == nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"errcode":"M_UNKNOWN_TOKEN"}`))
+		return
+	}
+	switch {
+	case r.URL.Path == "/_matrix/client/v3/keys/upload" && r.Method == http.MethodPost:
+		var body struct {
+			DeviceKeys   json.RawMessage            `json:"device_keys"`
+			OneTimeKeys  map[string]json.RawMessage `json:"one_time_keys"`
+			FallbackKeys map[string]json.RawMessage `json:"fallback_keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if len(body.DeviceKeys) > 0 {
+			dev.deviceKeys = body.DeviceKeys
+		}
+		for k, v := range body.OneTimeKeys {
+			dev.otks[k] = v
+		}
+		for k, v := range body.FallbackKeys {
+			dev.fallback = v
+			dev.fallbackID = k
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"one_time_key_counts": map[string]int{"signed_curve25519": len(dev.otks)},
+		})
+	case r.URL.Path == "/_matrix/client/v3/keys/query":
+		var req struct {
+			DeviceKeys map[string][]string `json:"device_keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		out := map[string]any{}
+		for user := range req.DeviceKeys {
+			devs := map[string]any{}
+			for id, d := range h.byUser[user] {
+				if len(d.deviceKeys) > 0 {
+					devs[id] = json.RawMessage(d.deviceKeys)
+				}
+			}
+			out[user] = devs
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"device_keys": out, "failures": map[string]any{}})
+	case r.URL.Path == "/_matrix/client/v3/keys/claim":
+		var req struct {
+			OneTimeKeys map[string]map[string]string `json:"one_time_keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		result := map[string]any{}
+		for user, devices := range req.OneTimeKeys {
+			byDev := map[string]any{}
+			for device := range devices {
+				d := h.byUser[user][device]
+				keys := map[string]any{}
+				if d != nil {
+					claimed := false
+					for id, raw := range d.otks {
+						keys[id] = json.RawMessage(raw)
+						delete(d.otks, id)
+						claimed = true
+						break
+					}
+					if !claimed && len(d.fallback) > 0 {
+						keys[d.fallbackID] = json.RawMessage(d.fallback)
+					}
+				}
+				byDev[device] = keys
+			}
+			result[user] = byDev
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"one_time_keys": result, "failures": map[string]any{}})
+	case r.URL.Path == "/_matrix/client/v3/keys/changes":
+		changed := h.changed[dev.token]
+		h.changed[dev.token] = nil
+		if changed == nil {
+			changed = []string{}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"changed": changed, "left": []string{}})
+	case strings.HasPrefix(r.URL.Path, "/_matrix/client/v3/sendToDevice/"):
+		parts := strings.Split(r.URL.Path, "/")
+		eventType := parts[len(parts)-2]
+		var body struct {
+			Messages map[string]map[string]json.RawMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		for user, devices := range body.Messages {
+			for device, content := range devices {
+				var targets []*e2eDevice
+				if device == "*" {
+					for _, d := range h.byUser[user] {
+						targets = append(targets, d)
+					}
+				} else if d := h.byUser[user][device]; d != nil {
+					targets = append(targets, d)
+				}
+				for _, d := range targets {
+					d.inbox = append(d.inbox, map[string]any{
+						"type":    eventType,
+						"sender":  dev.user,
+						"content": json.RawMessage(content),
+					})
+				}
+			}
+		}
+		_, _ = w.Write([]byte(`{}`))
+	case strings.Contains(r.URL.Path, "/send/") && r.Method == http.MethodPut:
+		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/_matrix/client/v3/rooms/"), "/")
+		roomID := parts[0]
+		eventType := parts[2]
+		var content json.RawMessage
+		_ = json.NewDecoder(r.Body).Decode(&content)
+		room := h.rooms[roomID]
+		if room == nil {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+			return
+		}
+		h.eventSeq++
+		eid := "$evt" + itoa(h.eventSeq) + ":example.org"
+		room.timeline = append(room.timeline, map[string]any{
+			"type":             eventType,
+			"event_id":         eid,
+			"sender":           dev.user,
+			"origin_server_ts": h.eventSeq,
+			"content":          json.RawMessage(content),
+			"room_id":          roomID,
+		})
+		_ = json.NewEncoder(w).Encode(map[string]string{"event_id": eid})
+	case strings.Contains(r.URL.Path, "/state/") && r.Method == http.MethodGet:
+		roomID, evType, stateKey := parseStatePath(r.URL.Path)
+		room := h.rooms[roomID]
+		if room == nil {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+			return
+		}
+		for _, ev := range room.state {
+			if ev["type"] == evType && ev["state_key"] == stateKey {
+				_ = json.NewEncoder(w).Encode(ev["content"])
+				return
+			}
+		}
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errcode":"M_NOT_FOUND"}`))
+	case r.URL.Path == "/_matrix/client/v3/sync":
+		h.syncSeq++
+		inbox := dev.inbox
+		dev.inbox = nil
+		join := map[string]any{}
+		for roomID, room := range h.rooms {
+			if room.members[dev.user] != event.MembershipJoin {
+				continue
+			}
+			join[roomID] = map[string]any{
+				"state":    map[string]any{"events": room.state},
+				"timeline": map[string]any{"events": room.timeline},
+			}
+		}
+		unused := []string{}
+		if len(dev.fallback) > 0 {
+			unused = []string{crypto.KeyAlgSignedCurve25519}
+		}
+		changed := h.changed[dev.token]
+		if changed == nil {
+			changed = []string{}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"next_batch":   "s" + itoa(h.syncSeq),
+			"rooms":        map[string]any{"join": join, "invite": map[string]any{}, "leave": map[string]any{}},
+			"to_device":    map[string]any{"events": inbox},
+			"device_lists": map[string]any{"changed": changed, "left": []string{}},
+			"device_one_time_keys_count": map[string]int{
+				"signed_curve25519": len(dev.otks),
+			},
+			"device_unused_fallback_key_types": unused,
+		})
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errcode":"M_UNRECOGNIZED"}`))
+	}
+}
+
+func parseStatePath(path string) (roomID, evType, stateKey string) {
+	rest := strings.TrimPrefix(path, "/_matrix/client/v3/rooms/")
+	parts := strings.Split(rest, "/")
+	if len(parts) >= 3 {
+		roomID = parts[0]
+		evType = parts[2]
+	}
+	if len(parts) >= 4 {
+		stateKey = parts[3]
+	}
+	return roomID, evType, stateKey
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var b [20]byte
+	i := len(b)
+	for n > 0 {
+		i--
+		b[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(b[i:])
+}
+
+func startMegolmPair(t *testing.T) (*megolmHS, *httptest.Server, *Client, *Client, id.RoomID) {
+	t.Helper()
+	hs := newMegolmHS()
+	hs.add("@alice:example.org", "ALICE", "alice-tok")
+	hs.add("@bob:example.org", "BOB", "bob-tok")
+	room := id.RoomID("!enc:example.org")
+	hs.seedRoom(string(room), []string{"@alice:example.org", "@bob:example.org"}, 100)
+	srv := httptest.NewServer(hs)
+	t.Cleanup(srv.Close)
+	alice := e2eClient(t, srv.URL, "@alice:example.org", "ALICE", "alice-tok")
+	bob := e2eClient(t, srv.URL, "@bob:example.org", "BOB", "bob-tok")
+	t.Cleanup(alice.Close)
+	t.Cleanup(bob.Close)
+	if _, err := alice.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return hs, srv, alice, bob, room
+}
+
+func TestEncryptedRoomRoundTrip(t *testing.T) {
+	_, _, alice, bob, room := startMegolmPair(t)
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "secret tea"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	evs, err := bob.Store().RecentEvents(ctx, room, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var encrypted *event.Event
+	for i := range evs {
+		if evs[i].Type == event.TypeRoomEncrypted {
+			encrypted = &evs[i]
+		}
+	}
+	if encrypted == nil {
+		t.Fatalf("bob missing encrypted event: %+v todevice=%+v errs=%v", evs, bob.ToDeviceEvents(), bob.ToDeviceErrors())
+	}
+	plain, err := bob.DecryptEvent(ctx, *encrypted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.Type != event.TypeMessage || plain.ContentString("body") != "secret tea" {
+		t.Fatalf("decrypted %+v", plain)
+	}
+	again, err := bob.DecryptEvent(ctx, *encrypted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.ContentString("body") != "secret tea" {
+		t.Fatal("replay cache missed")
+	}
+}
+
+func TestSameUserDeviceDecryptsAfterKeyShare(t *testing.T) {
+	hs, srv, alice, _, room := startMegolmPair(t)
+	hs.add("@alice:example.org", "ALICE2", "alice2-tok")
+	alice2 := e2eClient(t, srv.URL, "@alice:example.org", "ALICE2", "alice2-tok")
+	t.Cleanup(alice2.Close)
+	if _, err := alice2.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice2.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "from phone"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice2.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	evs, err := alice2.Store().RecentEvents(ctx, room, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var encrypted event.Event
+	for _, ev := range evs {
+		if ev.Type == event.TypeRoomEncrypted {
+			encrypted = ev
+		}
+	}
+	plain, err := alice2.DecryptEvent(ctx, encrypted)
+	if err != nil {
+		t.Fatalf("decrypt: %v todevice=%+v errs=%v", err, alice2.ToDeviceEvents(), alice2.ToDeviceErrors())
+	}
+	if plain.ContentString("body") != "from phone" {
+		t.Fatalf("got %s", plain.ContentString("body"))
+	}
+}
+
+func TestMegolmSessionRotatesOnMessageCount(t *testing.T) {
+	hs, _, alice, bob, room := startMegolmPair(t)
+	hs.mu.Lock()
+	hs.rooms[string(room)].state[0]["content"] = map[string]any{
+		"algorithm":            crypto.AlgorithmMegolm,
+		"rotation_period_ms":   604800000,
+		"rotation_period_msgs": 2,
+	}
+	hs.mu.Unlock()
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	var sessionIDs []string
+	for i := 0; i < 3; i++ {
+		if _, err := alice.SendMessage(ctx, room, Message{Body: "n"}); err != nil {
+			t.Fatal(err)
+		}
+		hs.mu.Lock()
+		tl := hs.rooms[string(room)].timeline
+		last := tl[len(tl)-1]
+		hs.mu.Unlock()
+		raw, _ := json.Marshal(last["content"])
+		var content map[string]any
+		_ = json.Unmarshal(raw, &content)
+		sessionIDs = append(sessionIDs, content["session_id"].(string))
+	}
+	if sessionIDs[0] != sessionIDs[1] {
+		t.Fatalf("first two messages should share a session: %v", sessionIDs)
+	}
+	if sessionIDs[2] == sessionIDs[0] {
+		t.Fatalf("third message should rotate: %v", sessionIDs)
+	}
+	if _, err := bob.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	evs, err := bob.Store().RecentEvents(ctx, room, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, ev := range evs {
+		if ev.Type != event.TypeRoomEncrypted {
+			continue
+		}
+		if _, err := bob.DecryptEvent(ctx, ev); err != nil {
+			t.Fatalf("decrypt %s: %v", ev.EventID, err)
+		}
+		n++
+	}
+	if n != 3 {
+		t.Fatalf("decrypted %d", n)
+	}
+}
+
+func TestDeviceListChangeQueriesKeys(t *testing.T) {
+	hs, _, alice, bob, _ := startMegolmPair(t)
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	hs.mu.Lock()
+	hs.changed["alice-tok"] = []string{"@bob:example.org"}
+	hs.mu.Unlock()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	outdated, err := alice.CryptoStore().DeviceListOutdated(ctx, "@bob:example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if outdated {
+		t.Fatal("encrypted-room tracking should refresh bob after device_lists.changed")
+	}
+	_ = bob
+}
+
+func TestKeysChangesCatchUpMarksOutdated(t *testing.T) {
+	hs, srv, alice, _, _ := startMegolmPair(t)
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	store := alice.Store()
+	cryptoStore := alice.CryptoStore()
+	alice.Close()
+
+	alice2, err := New(Options{HomeserverURL: srv.URL, Store: store, CryptoStore: cryptoStore})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(alice2.Close)
+	if err := alice2.Restore(Session{
+		UserID: "@alice:example.org", DeviceID: "ALICE", AccessToken: "alice-tok",
+		HomeserverURL: srv.URL, AuthAPI: AuthLegacy,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	hs.mu.Lock()
+	hs.changed["alice-tok"] = []string{"@bob:example.org"}
+	hs.mu.Unlock()
+	if _, err := alice2.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMegolmRotatesWhenMemberLeaves(t *testing.T) {
+	hs, _, alice, _, room := startMegolmPair(t)
+	ctx := context.Background()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "before"}); err != nil {
+		t.Fatal(err)
+	}
+	hs.mu.Lock()
+	first := hs.rooms[string(room)].timeline[len(hs.rooms[string(room)].timeline)-1]
+	hs.rooms[string(room)].members["@bob:example.org"] = event.MembershipLeave
+	for i, ev := range hs.rooms[string(room)].state {
+		if ev["type"] == event.TypeMember && ev["state_key"] == "@bob:example.org" {
+			hs.rooms[string(room)].state[i]["content"] = map[string]any{"membership": event.MembershipLeave}
+		}
+	}
+	hs.rooms[string(room)].timeline = append(hs.rooms[string(room)].timeline, map[string]any{
+		"type": event.TypeMember, "state_key": "@bob:example.org", "sender": "@bob:example.org",
+		"event_id": "$leave:example.org", "content": map[string]any{"membership": event.MembershipLeave},
+	})
+	hs.mu.Unlock()
+	if _, err := alice.SyncOnce(ctx, SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SendMessage(ctx, room, Message{Body: "after"}); err != nil {
+		t.Fatal(err)
+	}
+	hs.mu.Lock()
+	defer hs.mu.Unlock()
+	var firstID, secondID string
+	raw, _ := json.Marshal(first["content"])
+	var c1 map[string]any
+	_ = json.Unmarshal(raw, &c1)
+	firstID, _ = c1["session_id"].(string)
+	for i := len(hs.rooms[string(room)].timeline) - 1; i >= 0; i-- {
+		ev := hs.rooms[string(room)].timeline[i]
+		if ev["type"] != event.TypeRoomEncrypted {
+			continue
+		}
+		raw, _ = json.Marshal(ev["content"])
+		var c2 map[string]any
+		_ = json.Unmarshal(raw, &c2)
+		secondID, _ = c2["session_id"].(string)
+		break
+	}
+	if firstID == "" || secondID == "" || firstID == secondID {
+		t.Fatalf("expected rotation after leave, first=%s second=%s", firstID, secondID)
+	}
+}

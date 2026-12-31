@@ -23,6 +23,10 @@ const (
 	TypeMarkedUnread      = "m.marked_unread"
 	TypeRoomEncrypted     = "m.room.encrypted"
 	TypeDummy             = "m.dummy"
+	TypeRoomKey           = "m.room_key"
+	TypeRoomKeyRequest    = "m.room_key_request"
+	TypeForwardedRoomKey  = "m.forwarded_room_key"
+	TypeRoomKeyWithheld   = "m.room_key.withheld"
 )
 
 // Message msgtypes used by instant messaging.

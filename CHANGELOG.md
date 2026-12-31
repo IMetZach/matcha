@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Encrypted room send and decrypt with `m.megolm.v1.aes-sha2`. Outbound sessions rotate on `rotation_period_ms`, `rotation_period_msgs`, or a member/device leave. Room keys are shared as Olm `m.room_key` to-device events. Device lists for encrypted-room members are tracked, including `/keys/changes` after restart.
 - Pure-Go Megolm v1 group ratchet: outbound and inbound sessions, session share and export, message-index replay protection, ratchet fast-forward, pickling, and a decrypt fuzz target. `crypto.Store` persists inbound and outbound group-session pickles.
 - Olm account and session pickling, plus `crypto.FileStore` so identity keys, one-time keys, and sessions survive a process restart. Hard logout clears the store.
 - Encrypted to-device messaging (`m.room.encrypted` with Olm), send-to-device, one-time key replenish, and fallback key rotation. To-device decrypt failures are typed `crypto.DecryptError`.

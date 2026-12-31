@@ -145,3 +145,13 @@ func (d DeviceKeys) SupportsOlm() bool {
 	}
 	return false
 }
+
+// SupportsMegolm reports whether the device advertises Megolm v1.
+func (d DeviceKeys) SupportsMegolm() bool {
+	for _, a := range d.Algorithms {
+		if a == AlgorithmMegolm {
+			return true
+		}
+	}
+	return false
+}

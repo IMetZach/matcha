@@ -209,9 +209,21 @@ func (c *Client) processToDevice(ctx context.Context, events []event.Event) erro
 			c.noteToDeviceErr(err)
 			continue
 		}
+		if err := c.handleMegolmToDevice(ctx, plain); err != nil {
+			c.noteToDeviceErr(err)
+		}
 		c.noteToDevice(plain)
 	}
 	return nil
+}
+
+func (c *Client) handleMegolmToDevice(ctx context.Context, ev ToDeviceEvent) error {
+	switch ev.Type {
+	case event.TypeRoomKey:
+		return c.handleRoomKey(ctx, ev.Sender, ev.Content, ev.Encrypted)
+	default:
+		return nil
+	}
 }
 
 func (c *Client) decryptOlmToDevice(ctx context.Context, acct *crypto.Account, ev event.Event) (ToDeviceEvent, error) {

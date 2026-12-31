@@ -11,7 +11,7 @@ import (
 )
 
 // Message is an m.room.message payload. Body is required. Media msgtypes
-// use URL (unencrypted mxc://). Encrypted attachments wait for Phase 05.
+// use URL (unencrypted mxc://). Encrypted attachments land later in Phase 05.
 type Message struct {
 	MsgType       string
 	Body          string
@@ -42,7 +42,12 @@ func (c *Client) SendEvent(ctx context.Context, roomID id.RoomID, eventType, txn
 	if txnID == "" {
 		txnID = c.txn.Next()
 	}
-	resp, err := c.api.SendEvent(c.sessionCtx(ctx), string(roomID), eventType, txnID, content)
+	ctx = c.sessionCtx(ctx)
+	eventType, content, err := c.maybeEncryptSend(ctx, roomID, eventType, content)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.api.SendEvent(ctx, string(roomID), eventType, txnID, content)
 	if err != nil {
 		return "", err
 	}
