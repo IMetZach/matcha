@@ -27,8 +27,19 @@ type KeysQueryRequest struct {
 
 // KeysQueryResponse is the /keys/query success body.
 type KeysQueryResponse struct {
-	DeviceKeys map[string]map[string]json.RawMessage `json:"device_keys"`
-	Failures   map[string]any                        `json:"failures,omitempty"`
+	DeviceKeys      map[string]map[string]json.RawMessage `json:"device_keys"`
+	MasterKeys      map[string]json.RawMessage            `json:"master_keys,omitempty"`
+	SelfSigningKeys map[string]json.RawMessage            `json:"self_signing_keys,omitempty"`
+	UserSigningKeys map[string]json.RawMessage            `json:"user_signing_keys,omitempty"`
+	Failures        map[string]any                        `json:"failures,omitempty"`
+}
+
+// DeviceSigningUploadRequest is the body of POST /keys/device_signing/upload.
+type DeviceSigningUploadRequest struct {
+	Auth           *AuthDict `json:"auth,omitempty"`
+	MasterKey      any       `json:"master_key,omitempty"`
+	SelfSigningKey any       `json:"self_signing_key,omitempty"`
+	UserSigningKey any       `json:"user_signing_key,omitempty"`
 }
 
 // KeysClaimRequest is the body of POST /_matrix/client/v3/keys/claim.
@@ -71,6 +82,18 @@ func (c *Client) QueryKeys(ctx context.Context, req KeysQueryRequest) (*KeysQuer
 		return nil, err
 	}
 	return &out, nil
+}
+
+// UploadDeviceSigningKeys publishes cross-signing public keys.
+// A 401 UIA challenge is returned as a Matrix error.
+func (c *Client) UploadDeviceSigningKeys(ctx context.Context, req DeviceSigningUploadRequest) (*Response, error) {
+	return c.Do(ctx, Request{Method: http.MethodPost, Path: "/_matrix/client/v3/keys/device_signing/upload", Auth: true, Body: req})
+}
+
+// UploadSignatures publishes cross-signing signatures. The body maps each
+// user ID to a map of key ID to the signed object.
+func (c *Client) UploadSignatures(ctx context.Context, body any) error {
+	return c.PostJSON(ctx, "/_matrix/client/v3/keys/signatures/upload", true, body, nil)
 }
 
 // ClaimKeys claims one-time or fallback keys.

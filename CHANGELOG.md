@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cross-signing master, self-signing, and user-signing keys, `/keys/device_signing/upload`, `/keys/signatures/upload`, signature checks, and trust state for users and devices.
 - SAS verification (`m.sas.v1`) with decimal and emoji strings, `curve25519-hkdf-sha256` key agreement, and `hkdf-hmac-sha256.v2` MACs. The deprecated `curve25519` and `hkdf-hmac-sha256` methods are accepted for incoming verifications.
 - Key verification framework: in-room and to-device `m.key.verification.request`, `ready`, `start`, `cancel`, and `done`.
 - Encrypted attachments: AES-256-CTR upload and decrypt-on-download with SHA-256 ciphertext hashes, plus `file` and `thumbnail_file` metadata on `m.room.message`.

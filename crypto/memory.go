@@ -9,14 +9,17 @@ import (
 
 // MemoryStore is a process-local Store.
 type MemoryStore struct {
-	mu       sync.RWMutex
-	account  *Account
-	devices  map[id.UserID]map[id.DeviceID]DeviceKeys
-	outdated map[id.UserID]bool
-	tracked  map[id.UserID]bool
-	sessions map[string]map[string][]byte
-	outbound map[id.RoomID][]byte
-	inbound  map[id.RoomID]map[string][]byte
+	mu        sync.RWMutex
+	account   *Account
+	devices   map[id.UserID]map[id.DeviceID]DeviceKeys
+	outdated  map[id.UserID]bool
+	tracked   map[id.UserID]bool
+	sessions  map[string]map[string][]byte
+	outbound  map[id.RoomID][]byte
+	inbound   map[id.RoomID]map[string][]byte
+	crossPriv CrossSigningPrivate
+	crossPub  map[id.UserID]CrossSigningSet
+	verified  map[id.UserID]map[string]bool
 }
 
 // NewMemoryStore constructs an empty in-memory crypto store.
@@ -28,6 +31,8 @@ func NewMemoryStore() *MemoryStore {
 		sessions: map[string]map[string][]byte{},
 		outbound: map[id.RoomID][]byte{},
 		inbound:  map[id.RoomID]map[string][]byte{},
+		crossPub: map[id.UserID]CrossSigningSet{},
+		verified: map[id.UserID]map[string]bool{},
 	}
 }
 
@@ -173,7 +178,83 @@ func (m *MemoryStore) Clear(ctx context.Context) error {
 	m.sessions = map[string]map[string][]byte{}
 	m.outbound = map[id.RoomID][]byte{}
 	m.inbound = map[id.RoomID]map[string][]byte{}
+	m.crossPriv = CrossSigningPrivate{}
+	m.crossPub = map[id.UserID]CrossSigningSet{}
+	m.verified = map[id.UserID]map[string]bool{}
 	return nil
+}
+
+func (m *MemoryStore) SaveCrossSigningPrivate(ctx context.Context, keys CrossSigningPrivate) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.crossPriv = clonePrivate(keys)
+	return nil
+}
+
+func (m *MemoryStore) CrossSigningPrivate(ctx context.Context) (CrossSigningPrivate, error) {
+	if err := ctx.Err(); err != nil {
+		return CrossSigningPrivate{}, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return clonePrivate(m.crossPriv), nil
+}
+
+func (m *MemoryStore) SaveCrossSigningPublic(ctx context.Context, userID id.UserID, keys CrossSigningSet) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	prev := m.crossPub[userID]
+	if prev.Master != nil && keys.Master != nil && prev.Master.PublicKey != "" && prev.Master.PublicKey != keys.Master.PublicKey {
+		keys.MasterChanged = true
+		keys.PreviousMaster = prev.Master.PublicKey
+	}
+	m.crossPub[userID] = keys
+	return nil
+}
+
+func (m *MemoryStore) CrossSigningPublic(ctx context.Context, userID id.UserID) (CrossSigningSet, error) {
+	if err := ctx.Err(); err != nil {
+		return CrossSigningSet{}, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.crossPub[userID], nil
+}
+
+func (m *MemoryStore) MarkVerified(ctx context.Context, userID id.UserID, keyID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.verified[userID] == nil {
+		m.verified[userID] = map[string]bool{}
+	}
+	m.verified[userID][keyID] = true
+	return nil
+}
+
+func (m *MemoryStore) Verified(ctx context.Context, userID id.UserID, keyID string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.verified[userID][keyID], nil
+}
+
+func clonePrivate(p CrossSigningPrivate) CrossSigningPrivate {
+	return CrossSigningPrivate{
+		Master:      cloneBytes(p.Master),
+		SelfSigning: cloneBytes(p.SelfSigning),
+		UserSigning: cloneBytes(p.UserSigning),
+	}
 }
 
 func clonePickle(p []byte) []byte {

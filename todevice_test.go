@@ -11,6 +11,7 @@ import (
 
 	"errors"
 
+	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/crypto"
 	"github.com/IMetZach/matcha/event"
 	"github.com/IMetZach/matcha/id"
@@ -29,12 +30,18 @@ type e2eHS struct {
 	mu      sync.Mutex
 	devices map[string]*e2eDevice
 	byUser  map[string]map[string]*e2eDevice
+	master  map[string]json.RawMessage
+	self    map[string]json.RawMessage
+	userSig map[string]json.RawMessage
 }
 
 func newE2EHS() *e2eHS {
 	return &e2eHS{
 		devices: map[string]*e2eDevice{},
 		byUser:  map[string]map[string]*e2eDevice{},
+		master:  map[string]json.RawMessage{},
+		self:    map[string]json.RawMessage{},
+		userSig: map[string]json.RawMessage{},
 	}
 }
 
@@ -101,7 +108,77 @@ func (h *e2eHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			out[user] = devs
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"device_keys": out, "failures": map[string]any{}})
+		masters := map[string]any{}
+		selves := map[string]any{}
+		users := map[string]any{}
+		for user := range req.DeviceKeys {
+			if raw := h.master[user]; len(raw) > 0 {
+				masters[user] = json.RawMessage(raw)
+			}
+			if raw := h.self[user]; len(raw) > 0 {
+				selves[user] = json.RawMessage(raw)
+			}
+			if user == dev.user {
+				if raw := h.userSig[user]; len(raw) > 0 {
+					users[user] = json.RawMessage(raw)
+				}
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"device_keys": out, "master_keys": masters, "self_signing_keys": selves,
+			"user_signing_keys": users, "failures": map[string]any{},
+		})
+	case r.URL.Path == "/_matrix/client/v3/keys/device_signing/upload" && r.Method == http.MethodPost:
+		var body struct {
+			Auth           *api.AuthDict   `json:"auth"`
+			MasterKey      json.RawMessage `json:"master_key"`
+			SelfSigningKey json.RawMessage `json:"self_signing_key"`
+			UserSigningKey json.RawMessage `json:"user_signing_key"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if len(h.master[dev.user]) > 0 && string(h.master[dev.user]) != string(body.MasterKey) && body.Auth == nil {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"session":"uia-xs","flows":[{"stages":["m.login.password"]}]}`))
+			return
+		}
+		if len(h.master[dev.user]) == 0 && (body.Auth == nil || body.Auth.Password != "secret" || body.Auth.Session != "uia-xs") {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"session":"uia-xs","flows":[{"stages":["m.login.password"]}]}`))
+			return
+		}
+		if body.Auth != nil && body.Auth.Password != "secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"session":"uia-xs","flows":[{"stages":["m.login.password"]}],"errcode":"M_FORBIDDEN"}`))
+			return
+		}
+		if len(body.MasterKey) > 0 {
+			h.master[dev.user] = body.MasterKey
+		}
+		if len(body.SelfSigningKey) > 0 {
+			h.self[dev.user] = body.SelfSigningKey
+		}
+		if len(body.UserSigningKey) > 0 {
+			h.userSig[dev.user] = body.UserSigningKey
+		}
+		_, _ = w.Write([]byte(`{}`))
+	case r.URL.Path == "/_matrix/client/v3/keys/signatures/upload" && r.Method == http.MethodPost:
+		var body map[string]map[string]json.RawMessage
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		failures := map[string]any{}
+		for user, keys := range body {
+			for keyID, raw := range keys {
+				if d := h.byUser[user][keyID]; d != nil {
+					d.deviceKeys = mergeSignedJSON(d.deviceKeys, raw)
+					continue
+				}
+				if masterKeyID(h.master[user]) == keyID {
+					h.master[user] = mergeSignedJSON(h.master[user], raw)
+					continue
+				}
+				failures[user] = map[string]any{keyID: map[string]string{"errcode": "M_INVALID_SIGNATURE"}}
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"failures": failures})
 	case r.URL.Path == "/_matrix/client/v3/keys/claim":
 		var req struct {
 			OneTimeKeys map[string]map[string]string `json:"one_time_keys"`
@@ -361,4 +438,47 @@ func TestToDeviceDecryptFailureIsTyped(t *testing.T) {
 	if !errors.As(errs[0], &de) {
 		t.Fatalf("got %T %v", errs[0], errs[0])
 	}
+}
+
+func masterKeyID(raw json.RawMessage) string {
+	var obj struct {
+		Keys map[string]string `json:"keys"`
+	}
+	_ = json.Unmarshal(raw, &obj)
+	for _, pub := range obj.Keys {
+		return pub
+	}
+	return ""
+}
+
+func mergeSignedJSON(old, incoming json.RawMessage) json.RawMessage {
+	var base map[string]any
+	_ = json.Unmarshal(old, &base)
+	var next map[string]any
+	_ = json.Unmarshal(incoming, &next)
+	if base == nil {
+		return incoming
+	}
+	baseSigs, _ := base["signatures"].(map[string]any)
+	if baseSigs == nil {
+		baseSigs = map[string]any{}
+	}
+	nextSigs, _ := next["signatures"].(map[string]any)
+	for user, raw := range nextSigs {
+		dst, _ := baseSigs[user].(map[string]any)
+		if dst == nil {
+			dst = map[string]any{}
+		}
+		src, _ := raw.(map[string]any)
+		for k, v := range src {
+			dst[k] = v
+		}
+		baseSigs[user] = dst
+	}
+	base["signatures"] = baseSigs
+	out, err := json.Marshal(base)
+	if err != nil {
+		return incoming
+	}
+	return out
 }

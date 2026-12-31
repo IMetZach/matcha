@@ -109,6 +109,13 @@ func (a *Account) Curve25519Public() []byte {
 	return a.curve.PublicBytes()
 }
 
+// SigningKey returns the account Ed25519 key pair.
+func (a *Account) SigningKey() *Ed25519Key {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.ed
+}
+
 // Sign signs message with the account Ed25519 key.
 func (a *Account) Sign(message []byte) []byte {
 	a.mu.Lock()

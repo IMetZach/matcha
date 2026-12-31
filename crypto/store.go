@@ -47,6 +47,19 @@ type Store interface {
 	// InboundGroupSessions returns every pickled inbound session for roomID.
 	InboundGroupSessions(ctx context.Context, roomID id.RoomID) (map[string][]byte, error)
 
+	// SaveCrossSigningPrivate stores the local cross-signing private seeds.
+	SaveCrossSigningPrivate(ctx context.Context, keys CrossSigningPrivate) error
+	// CrossSigningPrivate returns the local cross-signing seeds, or a zero value.
+	CrossSigningPrivate(ctx context.Context) (CrossSigningPrivate, error)
+	// SaveCrossSigningPublic caches queried cross-signing public keys for userID.
+	SaveCrossSigningPublic(ctx context.Context, userID id.UserID, keys CrossSigningSet) error
+	// CrossSigningPublic returns cached cross-signing public keys for userID.
+	CrossSigningPublic(ctx context.Context, userID id.UserID) (CrossSigningSet, error)
+	// MarkVerified records a locally verified device ID or master public key.
+	MarkVerified(ctx context.Context, userID id.UserID, keyID string) error
+	// Verified reports whether keyID was locally verified for userID.
+	Verified(ctx context.Context, userID id.UserID, keyID string) (bool, error)
+
 	// Clear discards all crypto state. Hard logout uses this. Soft logout
 	// must not call Clear.
 	Clear(ctx context.Context) error
