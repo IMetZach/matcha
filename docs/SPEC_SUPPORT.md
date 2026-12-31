@@ -20,7 +20,7 @@ The Matrix specification is licensed under the Apache License, Version 2.0.
 | Status | Meaning |
 | --- | --- |
 | **Implemented** | The library has a working path for this row, covered by offline tests. |
-| **Planned for v1** | Needed for a usable client library that LibNuri and Bento can build on. |
+| **Planned for v1** | Needed for a usable client library that LibNuri and Bento can build on. `v1.0.0` has no remaining rows in this status. |
 | **Later** | Useful, but not required for the first usable library. |
 | **Out of scope** | Server-side, identity-service product work, or anything a client library does not need. |
 
@@ -40,7 +40,7 @@ Work is planned in this order. Later phases wait until the previous phase has a 
 
 v1 should be enough for Bento and the protocol-neutral chat layer in LibNuri: log in (including refresh), sync, talk in rooms with the usual message relations, fetch authenticated media, persist account data, and run a solid E2EE path (Olm, Megolm, device / one-time / fallback keys, to-device, key sharing, SAS, cross-signing). Presence, search, push rules, and richer extras stay in Later unless a later decision moves them.
 
-Every **Planned for v1** row now has a working path. That set is what a `v1.0.0` release may claim. The library is not tagged `v1.0.0` until the maintainer asks. Key backup, QR-code verification, presence, search, and the other **Later** rows stay outstanding.
+Every former **Planned for v1** row is **Implemented** and has a working path. That set is what `v1.0.0` claims. Key backup, QR-code verification, presence, search, and the other **Later** rows stay outstanding. No row remains marked **Planned for v1**.
 
 ---
 

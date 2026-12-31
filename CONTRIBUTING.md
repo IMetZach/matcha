@@ -10,11 +10,11 @@ Open a pull request against `main`. Do not merge, tag, or publish a release unle
 
 Every pull request adds a bullet under Unreleased. Keep the existing file and keep older version sections.
 
-A release moves those Unreleased entries under a new `## [vX.Y.Z] - YYYY-MM-DD` heading, leaves Unreleased in place for the next cycle, and updates the compare links. GitHub release notes can copy that version section. `CHANGELOG.md` remains the running log.
+A release moves those Unreleased entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading, leaves Unreleased in place for the next cycle, and updates the compare links. GitHub release notes can copy that version section. `CHANGELOG.md` remains the running log.
 
 No workflow or script may overwrite `CHANGELOG.md`. If a workflow is added later, it keeps the running log and every earlier version.
 
-Matcha has no tags yet. Until the first tag, history stays under Unreleased. Do not invent compare links for versions that do not exist.
+The first version section is `1.0.0`. Compare links use the `v1.0.0` tag. Do not invent compare links for a version that does not exist.
 
 ## License
 
