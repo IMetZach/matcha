@@ -56,8 +56,8 @@ These sections apply to every Client-Server client. They are not optional module
 | Events | [Events](https://spec.matrix.org/v1.20/client-server-api/#events) | Implemented | Room event format, stripped state, size limits. |
 | Syncing | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Implemented | `GET /_matrix/client/v3/sync` long-poll, `next_batch`, limited timelines, `/messages` gap fill. |
 | Historical events | [Getting events for a room](https://spec.matrix.org/v1.20/client-server-api/#getting-events-for-a-room) | Implemented | `/messages` and single event fetch. `/context` stays Later (see Event Context). |
-| Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Implemented | State send and message send with txn IDs. Redaction send lands with the redactions row. |
-| Redactions | [Redactions](https://spec.matrix.org/v1.20/client-server-api/#redactions) | Planned for v1 | Redact events; apply room-version redaction rules on receive. |
+| Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Implemented | State send, message send with txn IDs, and redaction send. |
+| Redactions | [Redactions](https://spec.matrix.org/v1.20/client-server-api/#redactions) | Implemented | Redact events; apply room-version redaction rules on receive. |
 | Event relationships | [Forming relationships between events](https://spec.matrix.org/v1.20/client-server-api/#forming-relationships-between-events) | Implemented | `/relations` used by edits, reactions, replies, and threads. |
 | Web browser clients | [Web Browser Clients](https://spec.matrix.org/v1.20/client-server-api/#web-browser-clients) | Out of scope | CORS and browser-only rules. Matcha is a Go library. |
 | Deprecated `/events` and `/initialSync` | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Out of scope | Deprecated since r0. Clients use `/sync`. |
