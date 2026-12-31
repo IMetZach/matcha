@@ -46,7 +46,13 @@ func TestSecretStorageRecoveryRoundTrip(t *testing.T) {
 	if priv.Empty() || len(priv.Master) == 0 {
 		t.Fatal("cross-signing secrets were not restored")
 	}
-	if err := fresh.UnlockSecretStorage(ctx, recovery[:len(recovery)-1]+"x"); err == nil {
+	bad := []byte(recovery)
+	if bad[0] == '2' {
+		bad[0] = '3'
+	} else {
+		bad[0] = '2'
+	}
+	if err := fresh.UnlockSecretStorage(ctx, string(bad)); err == nil {
 		t.Fatal("expected bad recovery key to fail")
 	}
 }
