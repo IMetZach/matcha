@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Olm identity keys (Ed25519 and Curve25519), one-time keys, fallback keys, Canonical JSON signing, and the Curve25519 / HKDF / AES-CBC / HMAC-SHA256 primitives used by Olm v1.
 - Global and per-room account data get/set, with store updates after write and after `/sync`. Profiles can be read; the local user's display name and avatar can be set.
 - Authenticated media: `GET /_matrix/client/v1/media/config`, upload via `POST /_matrix/media/v3/upload`, and authenticated download and thumbnail. Deprecated unauthenticated `/_matrix/media/v3` download, thumbnail, and config paths are unused. Redirects are followed without putting the access token on the query string.
 - Read receipts (`m.read`, `m.read.private`), fully-read markers, `m.marked_unread`, unread counts from sync, and typing send/receive.
