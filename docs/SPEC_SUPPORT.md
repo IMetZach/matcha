@@ -66,26 +66,26 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Client authentication overview | [Client Authentication](https://spec.matrix.org/v1.20/client-server-api/#client-authentication) | Planned for v1 | Homeservers may offer the legacy API, the OAuth 2.0 API, or both. After login, use only the API that issued the token. |
-| Authentication API discovery | [Authentication API discovery](https://spec.matrix.org/v1.20/client-server-api/#authentication-api-discovery) | Planned for v1 | `GET /login` for legacy; `GET /auth_metadata` for OAuth 2.0. |
-| Access tokens | [Using access tokens](https://spec.matrix.org/v1.20/client-server-api/#using-access-tokens) | Planned for v1 | `Authorization: Bearer`. v1.20 removed query-string tokens ([MSC4127](https://github.com/matrix-org/matrix-spec-proposals/pull/4127)). |
-| Tokens and devices | [Relationship between access tokens and devices](https://spec.matrix.org/v1.20/client-server-api/#relationship-between-access-tokens-and-devices) | Planned for v1 | Bind tokens to `device_id`. Required for E2EE. |
-| Token refresh (legacy) | [Refreshing access tokens](https://spec.matrix.org/v1.20/client-server-api/#refreshing-access-tokens) | Planned for v1 | `POST /_matrix/client/v3/refresh`, `refresh_token: true` on login. |
-| Soft logout | [Soft logout](https://spec.matrix.org/v1.20/client-server-api/#soft-logout) | Planned for v1 | Keep crypto state when `soft_logout` is true; discard it otherwise. |
-| Legacy login | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Planned for v1 | `GET`/`POST /login`. Password (`m.login.password`) is the first login type. |
-| User-Interactive Authentication | [User-Interactive Authentication API](https://spec.matrix.org/v1.20/client-server-api/#user-interactive-authentication-api) | Planned for v1 | Needed for password change, device deletion, and other UIA endpoints on legacy homeservers. |
-| Logout | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Planned for v1 | `/logout` and `/logout/all` on the legacy API; token revocation on OAuth. |
-| Whoami | [Current account information](https://spec.matrix.org/v1.20/client-server-api/#current-account-information) | Planned for v1 | Confirm user and device after login. |
-| OAuth 2.0 API | [OAuth 2.0 API](https://spec.matrix.org/v1.20/client-server-api/#oauth-20-api) | Planned for v1 | In the stable spec since v1.15. Needed as homeservers move off the legacy API. |
-| OAuth authorisation code + PKCE | [Authorisation code flow](https://spec.matrix.org/v1.20/client-server-api/#authorisation-code-flow) | Planned for v1 | Primary interactive OAuth login. |
-| OAuth device authorisation | [Device authorisation flow](https://spec.matrix.org/v1.20/client-server-api/#device-authorisation-flow) | Planned for v1 | Fits a terminal / CLI client without a local browser callback. |
-| OAuth token refresh | [Token refresh flow](https://spec.matrix.org/v1.20/client-server-api/#token-refresh-flow) | Planned for v1 | Refresh is mandatory on the OAuth API. |
-| OAuth metadata discovery | [Server metadata discovery](https://spec.matrix.org/v1.20/client-server-api/#server-metadata-discovery) | Planned for v1 | Endpoints, grant types, and account-management URL. |
-| OAuth dynamic client registration | [Client registration](https://spec.matrix.org/v1.20/client-server-api/#client-registration) | Planned for v1 | Register the client before the grant. |
-| OAuth scopes and grants | [Scope](https://spec.matrix.org/v1.20/client-server-api/#scope), [Grant types](https://spec.matrix.org/v1.20/client-server-api/#grant-types) | Planned for v1 | Client-Server read/write and device ID allocation. |
-| OAuth token revocation | [Token revocation](https://spec.matrix.org/v1.20/client-server-api/#token-revocation) | Planned for v1 | Logout equivalent for OAuth sessions. |
-| OAuth 2.0 aware clients | [OAuth 2.0 aware clients](https://spec.matrix.org/v1.20/client-server-api/#oauth-20-aware-clients) | Planned for v1 | Compatibility path for homeservers that advertise OAuth while still offering `m.login.sso`. |
-| SSO client login | [SSO client login/authentication](https://spec.matrix.org/v1.20/client-server-api/#sso-client-loginauthentication) | Planned for v1 | `m.login.sso` and `m.login.token`. Many deployments still use this, and OAuth-aware servers prefer it. |
+| Client authentication overview | [Client Authentication](https://spec.matrix.org/v1.20/client-server-api/#client-authentication) | Implemented | Session records which API issued the token; refresh and logout use that API only. |
+| Authentication API discovery | [Authentication API discovery](https://spec.matrix.org/v1.20/client-server-api/#authentication-api-discovery) | Implemented | `GET /login` for legacy; `GET /auth_metadata` for OAuth 2.0. |
+| Access tokens | [Using access tokens](https://spec.matrix.org/v1.20/client-server-api/#using-access-tokens) | Implemented | `Authorization: Bearer`. Query-string tokens are rejected. |
+| Tokens and devices | [Relationship between access tokens and devices](https://spec.matrix.org/v1.20/client-server-api/#relationship-between-access-tokens-and-devices) | Implemented | Login and OAuth grants bind the session to a `device_id`. |
+| Token refresh (legacy) | [Refreshing access tokens](https://spec.matrix.org/v1.20/client-server-api/#refreshing-access-tokens) | Implemented | `POST /_matrix/client/v3/refresh`, `refresh_token: true` on login. |
+| Soft logout | [Soft logout](https://spec.matrix.org/v1.20/client-server-api/#soft-logout) | Implemented | `SoftLogoutError` is distinct from a hard `M_UNKNOWN_TOKEN`. Crypto-state handling waits for later phases. |
+| Legacy login | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Implemented | `GET`/`POST /login` with `m.login.password` and `m.login.token`. |
+| User-Interactive Authentication | [User-Interactive Authentication API](https://spec.matrix.org/v1.20/client-server-api/#user-interactive-authentication-api) | Implemented | Challenge parsing and password, dummy, and session auth helpers. Device deletion uses this in Phase 02. |
+| Logout | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Implemented | `/logout` and `/logout/all` on the legacy API; token revocation on OAuth. |
+| Whoami | [Current account information](https://spec.matrix.org/v1.20/client-server-api/#current-account-information) | Implemented | Confirms user and device after login. |
+| OAuth 2.0 API | [OAuth 2.0 API](https://spec.matrix.org/v1.20/client-server-api/#oauth-20-api) | Implemented | Metadata, registration, grants, refresh, and revocation against fakes. |
+| OAuth authorisation code + PKCE | [Authorisation code flow](https://spec.matrix.org/v1.20/client-server-api/#authorisation-code-flow) | Implemented | S256 PKCE, state check, and token exchange. |
+| OAuth device authorisation | [Device authorisation flow](https://spec.matrix.org/v1.20/client-server-api/#device-authorisation-flow) | Implemented | Device code start and token polling, including `authorization_pending`. |
+| OAuth token refresh | [Token refresh flow](https://spec.matrix.org/v1.20/client-server-api/#token-refresh-flow) | Implemented | Refresh-token grant on the OAuth token endpoint. |
+| OAuth metadata discovery | [Server metadata discovery](https://spec.matrix.org/v1.20/client-server-api/#server-metadata-discovery) | Implemented | `GET /_matrix/client/v1/auth_metadata`. |
+| OAuth dynamic client registration | [Client registration](https://spec.matrix.org/v1.20/client-server-api/#client-registration) | Implemented | RFC 7591 registration before the grant. |
+| OAuth scopes and grants | [Scope](https://spec.matrix.org/v1.20/client-server-api/#scope), [Grant types](https://spec.matrix.org/v1.20/client-server-api/#grant-types) | Implemented | `urn:matrix:client:api:*` and `urn:matrix:client:device:<device_id>`. |
+| OAuth token revocation | [Token revocation](https://spec.matrix.org/v1.20/client-server-api/#token-revocation) | Implemented | Logout equivalent for OAuth sessions. |
+| OAuth 2.0 aware clients | [OAuth 2.0 aware clients](https://spec.matrix.org/v1.20/client-server-api/#oauth-20-aware-clients) | Implemented | Reads `oauth_aware_preferred`, SSO `action`, and the account-management URL from metadata. |
+| SSO client login | [SSO client login/authentication](https://spec.matrix.org/v1.20/client-server-api/#sso-client-loginauthentication) | Implemented | Builds the SSO redirect URL and completes `m.login.token` against a fake. |
 | Login token for another device | [`m.get_login_token` capability](https://spec.matrix.org/v1.20/client-server-api/#mget_login_token-capability) | Later | `POST /login/get_token`. Useful, not required for first login. |
 | Account registration | [Account registration](https://spec.matrix.org/v1.20/client-server-api/#account-registration) | Later | Legacy `/register`. OAuth registration happens in the homeserver web UI (`prompt=create`). |
 | Password change | [Password management](https://spec.matrix.org/v1.20/client-server-api/#password-management) | Later | Legacy UIA. OAuth accounts manage this in the homeserver UI. |

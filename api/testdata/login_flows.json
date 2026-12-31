@@ -1,0 +1,22 @@
+{
+  "flows": [
+    {
+      "type": "m.login.password"
+    },
+    {
+      "type": "m.login.sso",
+      "oauth_aware_preferred": true,
+      "identity_providers": [
+        {
+          "brand": "github",
+          "id": "com.example.idp.github",
+          "name": "GitHub"
+        }
+      ]
+    },
+    {
+      "get_login_token": true,
+      "type": "m.login.token"
+    }
+  ]
+}
