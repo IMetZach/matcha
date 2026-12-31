@@ -206,7 +206,7 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | SAS verification | [Short Authentication String (SAS) verification](https://spec.matrix.org/v1.20/client-server-api/#short-authentication-string-sas-verification) | Implemented | Decimal and emoji SAS with `curve25519-hkdf-sha256` and `hkdf-hmac-sha256.v2`. |
 | QR code verification | [QR code format](https://spec.matrix.org/v1.20/client-server-api/#qr-code-format) | Later | Useful on devices with cameras; SAS covers v1. |
 | Cross-signing | [Cross-signing](https://spec.matrix.org/v1.20/client-server-api/#cross-signing) | Implemented | Master, self-signing, and user-signing keys; `/keys/device_signing/upload`, `/keys/signatures/upload`, and trust checks. |
-| Secrets / secure secret storage | [Secrets](https://spec.matrix.org/v1.20/client-server-api/#secrets) | Planned for v1 | SSSS (`m.secret_storage.v1.aes-hmac-sha2`) and secret sharing. Needed so cross-signing keys survive a new login. |
+| Secrets / secure secret storage | [Secrets](https://spec.matrix.org/v1.20/client-server-api/#secrets) | Implemented | SSSS (`m.secret_storage.v1.aes-hmac-sha2`), recovery keys, PBKDF2 passphrases, and secret sharing between verified devices. |
 | History sharing between users | [Sharing keys between users](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-users) | Later | Added in v1.19. Encrypted history bundles on invite. |
 | Server-side key backup | [Server-side key backups](https://spec.matrix.org/v1.20/client-server-api/#server-side-key-backups) | Later | Phase 5. `m.megolm_backup.v1.curve25519-aes-sha2`. |
 

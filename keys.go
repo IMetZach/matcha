@@ -264,6 +264,12 @@ func (c *Client) clearCrypto() {
 	c.mu.Lock()
 	c.verify = crypto.NewVerificationManager()
 	c.mu.Unlock()
+	c.secretMu.Lock()
+	c.secretKey = nil
+	c.secretKeyID = ""
+	c.secrets = map[string]string{}
+	c.secretRequests = map[string]secretRequest{}
+	c.secretMu.Unlock()
 }
 
 func (c *Client) applyDeviceLists(ctx context.Context, lists api.DeviceLists) error {

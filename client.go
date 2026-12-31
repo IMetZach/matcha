@@ -35,6 +35,16 @@ type Client struct {
 	verify         *crypto.VerificationManager
 	verifySeen     map[string]bool
 	verifySeenMu   sync.Mutex
+	secretMu       sync.Mutex
+	secretKey      []byte
+	secretKeyID    string
+	secrets        map[string]string
+	secretRequests map[string]secretRequest
+}
+
+type secretRequest struct {
+	Name    string
+	Devices []id.DeviceID
 }
 
 type ephemeralState struct {
@@ -93,6 +103,8 @@ func New(opts Options) (*Client, error) {
 		megolm:         newMegolmState(),
 		verify:         crypto.NewVerificationManager(),
 		verifySeen:     map[string]bool{},
+		secrets:        map[string]string{},
+		secretRequests: map[string]secretRequest{},
 		ephem: ephemeralState{
 			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
 			typing:       map[id.RoomID][]id.UserID{},
