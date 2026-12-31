@@ -7,6 +7,7 @@ import (
 
 	"github.com/IMetZach/matcha/api"
 	"github.com/IMetZach/matcha/id"
+	"github.com/IMetZach/matcha/media"
 	"github.com/IMetZach/matcha/store"
 )
 
@@ -103,6 +104,9 @@ func (c *Client) API() *api.Client { return c.api }
 
 // Store returns the event store used by this client.
 func (c *Client) Store() store.EventStore { return c.store }
+
+// Media returns an authenticated content-repository client.
+func (c *Client) Media() *media.Client { return media.New(c.api) }
 
 // NextTxnID returns a transaction ID for a later send.
 func (c *Client) NextTxnID() string { return c.txn.Next() }
