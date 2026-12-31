@@ -56,9 +56,9 @@ These sections apply to every Client-Server client. They are not optional module
 | Events | [Events](https://spec.matrix.org/v1.20/client-server-api/#events) | Implemented | Room event format, stripped state, size limits. |
 | Syncing | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Implemented | `GET /_matrix/client/v3/sync` long-poll, `next_batch`, limited timelines, `/messages` gap fill. |
 | Historical events | [Getting events for a room](https://spec.matrix.org/v1.20/client-server-api/#getting-events-for-a-room) | Implemented | `/messages` and single event fetch. `/context` stays Later (see Event Context). |
-| Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Planned for v1 | State send is in place. Message send with txn IDs lands in Phase 03. |
+| Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Implemented | State send and message send with txn IDs. Redaction send lands with the redactions row. |
 | Redactions | [Redactions](https://spec.matrix.org/v1.20/client-server-api/#redactions) | Planned for v1 | Redact events; apply room-version redaction rules on receive. |
-| Event relationships | [Forming relationships between events](https://spec.matrix.org/v1.20/client-server-api/#forming-relationships-between-events) | Planned for v1 | `/relations` used by edits, reactions, replies, and threads. |
+| Event relationships | [Forming relationships between events](https://spec.matrix.org/v1.20/client-server-api/#forming-relationships-between-events) | Implemented | `/relations` used by edits, reactions, replies, and threads. |
 | Web browser clients | [Web Browser Clients](https://spec.matrix.org/v1.20/client-server-api/#web-browser-clients) | Out of scope | CORS and browser-only rules. Matcha is a Go library. |
 | Deprecated `/events` and `/initialSync` | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Out of scope | Deprecated since r0. Clients use `/sync`. |
 
@@ -122,13 +122,13 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Instant messaging | [Instant Messaging](https://spec.matrix.org/v1.20/client-server-api/#instant-messaging) | Planned for v1 | `m.room.message` with `m.text`, `m.emote`, `m.notice`, and media msgtypes. HTML `formatted_body` as specified. |
-| Rich replies | [Rich replies](https://spec.matrix.org/v1.20/client-server-api/#rich-replies) | Planned for v1 | `m.in_reply_to`. |
-| Event replacements (edits) | [Event replacements](https://spec.matrix.org/v1.20/client-server-api/#event-replacements) | Planned for v1 | `m.replace` / `m.new_content`. |
-| Annotations and reactions | [Event annotations and reactions](https://spec.matrix.org/v1.20/client-server-api/#event-annotations-and-reactions) | Planned for v1 | `m.annotation`. |
-| Threading | [Threading](https://spec.matrix.org/v1.20/client-server-api/#threading) | Planned for v1 | `m.thread` and thread listing. |
-| Reference relations | [Reference relations](https://spec.matrix.org/v1.20/client-server-api/#reference-relations) | Planned for v1 | `m.reference`, used with verification in a room. |
-| User and room mentions | [User and room mentions](https://spec.matrix.org/v1.20/client-server-api/#user-and-room-mentions) | Planned for v1 | `m.mentions`. |
+| Instant messaging | [Instant Messaging](https://spec.matrix.org/v1.20/client-server-api/#instant-messaging) | Implemented | `m.room.message` with `m.text`, `m.emote`, `m.notice`, and media msgtypes. HTML `formatted_body` as specified. |
+| Rich replies | [Rich replies](https://spec.matrix.org/v1.20/client-server-api/#rich-replies) | Implemented | `m.in_reply_to`. |
+| Event replacements (edits) | [Event replacements](https://spec.matrix.org/v1.20/client-server-api/#event-replacements) | Implemented | `m.replace` / `m.new_content`. |
+| Annotations and reactions | [Event annotations and reactions](https://spec.matrix.org/v1.20/client-server-api/#event-annotations-and-reactions) | Implemented | `m.annotation`. |
+| Threading | [Threading](https://spec.matrix.org/v1.20/client-server-api/#threading) | Implemented | `m.thread` and thread listing. |
+| Reference relations | [Reference relations](https://spec.matrix.org/v1.20/client-server-api/#reference-relations) | Implemented | `m.reference`, used with verification in a room. |
+| User and room mentions | [User and room mentions](https://spec.matrix.org/v1.20/client-server-api/#user-and-room-mentions) | Implemented | `m.mentions`. |
 | Sticker messages | [Sticker Messages](https://spec.matrix.org/v1.20/client-server-api/#sticker-messages) | Later | `m.sticker`. |
 | Image packs | [Image packs](https://spec.matrix.org/v1.20/client-server-api/#image-packs) | Later | Custom emoji and stickers. |
 | Recently used emoji | [Recently used emoji](https://spec.matrix.org/v1.20/client-server-api/#recently-used-emoji) | Later | Client convenience data. |

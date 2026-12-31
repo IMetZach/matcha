@@ -1,0 +1,19 @@
+{
+  "type": "m.room.message",
+  "event_id": "$thread:example.org",
+  "sender": "@alice:example.org",
+  "room_id": "!room:example.org",
+  "origin_server_ts": 4,
+  "content": {
+    "msgtype": "m.text",
+    "body": "in thread",
+    "m.relates_to": {
+      "rel_type": "m.thread",
+      "event_id": "$root:example.org",
+      "is_falling_back": true,
+      "m.in_reply_to": {
+        "event_id": "$prev:example.org"
+      }
+    }
+  }
+}
