@@ -1,0 +1,287 @@
+package matcha
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"errors"
+
+	"github.com/IMetZach/matcha/crypto"
+	"github.com/IMetZach/matcha/event"
+	"github.com/IMetZach/matcha/id"
+)
+
+type e2eDevice struct {
+	user, device, token string
+	deviceKeys          json.RawMessage
+	otks                map[string]json.RawMessage
+	fallback            json.RawMessage
+	fallbackID          string
+	inbox               []map[string]any
+}
+
+type e2eHS struct {
+	mu      sync.Mutex
+	devices map[string]*e2eDevice
+	byUser  map[string]map[string]*e2eDevice
+}
+
+func newE2EHS() *e2eHS {
+	return &e2eHS{
+		devices: map[string]*e2eDevice{},
+		byUser:  map[string]map[string]*e2eDevice{},
+	}
+}
+
+func (h *e2eHS) add(user, device, token string) {
+	d := &e2eDevice{user: user, device: device, token: token, otks: map[string]json.RawMessage{}}
+	h.devices[token] = d
+	if h.byUser[user] == nil {
+		h.byUser[user] = map[string]*e2eDevice{}
+	}
+	h.byUser[user][device] = d
+}
+
+func (h *e2eHS) auth(r *http.Request) *e2eDevice {
+	a := r.Header.Get("Authorization")
+	if !strings.HasPrefix(a, "Bearer ") {
+		return nil
+	}
+	return h.devices[strings.TrimPrefix(a, "Bearer ")]
+}
+
+func (h *e2eHS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	dev := h.auth(r)
+	if dev == nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"errcode":"M_UNKNOWN_TOKEN"}`))
+		return
+	}
+	switch {
+	case r.URL.Path == "/_matrix/client/v3/keys/upload" && r.Method == http.MethodPost:
+		var body struct {
+			DeviceKeys   json.RawMessage            `json:"device_keys"`
+			OneTimeKeys  map[string]json.RawMessage `json:"one_time_keys"`
+			FallbackKeys map[string]json.RawMessage `json:"fallback_keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if len(body.DeviceKeys) > 0 {
+			dev.deviceKeys = body.DeviceKeys
+		}
+		for k, v := range body.OneTimeKeys {
+			dev.otks[k] = v
+		}
+		for k, v := range body.FallbackKeys {
+			dev.fallback = v
+			dev.fallbackID = k
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"one_time_key_counts": map[string]int{"signed_curve25519": len(dev.otks)},
+		})
+	case r.URL.Path == "/_matrix/client/v3/keys/query":
+		var req struct {
+			DeviceKeys map[string][]string `json:"device_keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		out := map[string]any{}
+		for user := range req.DeviceKeys {
+			devs := map[string]any{}
+			for id, d := range h.byUser[user] {
+				if len(d.deviceKeys) > 0 {
+					devs[id] = json.RawMessage(d.deviceKeys)
+				}
+			}
+			out[user] = devs
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"device_keys": out, "failures": map[string]any{}})
+	case r.URL.Path == "/_matrix/client/v3/keys/claim":
+		var req struct {
+			OneTimeKeys map[string]map[string]string `json:"one_time_keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		result := map[string]any{}
+		for user, devices := range req.OneTimeKeys {
+			byDev := map[string]any{}
+			for device := range devices {
+				d := h.byUser[user][device]
+				keys := map[string]any{}
+				if d != nil {
+					claimed := false
+					for id, raw := range d.otks {
+						keys[id] = json.RawMessage(raw)
+						delete(d.otks, id)
+						claimed = true
+						break
+					}
+					if !claimed && len(d.fallback) > 0 {
+						keys[d.fallbackID] = json.RawMessage(d.fallback)
+					}
+				}
+				byDev[device] = keys
+			}
+			result[user] = byDev
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"one_time_keys": result, "failures": map[string]any{}})
+	case strings.HasPrefix(r.URL.Path, "/_matrix/client/v3/sendToDevice/"):
+		parts := strings.Split(r.URL.Path, "/")
+		eventType := parts[len(parts)-2]
+		var body struct {
+			Messages map[string]map[string]json.RawMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		for user, devices := range body.Messages {
+			for device, content := range devices {
+				var targets []*e2eDevice
+				if device == "*" {
+					for _, d := range h.byUser[user] {
+						targets = append(targets, d)
+					}
+				} else if d := h.byUser[user][device]; d != nil {
+					targets = append(targets, d)
+				}
+				for _, d := range targets {
+					d.inbox = append(d.inbox, map[string]any{
+						"type":    eventType,
+						"sender":  dev.user,
+						"content": json.RawMessage(content),
+					})
+				}
+			}
+		}
+		_, _ = w.Write([]byte(`{}`))
+	case r.URL.Path == "/_matrix/client/v3/sync":
+		inbox := dev.inbox
+		dev.inbox = nil
+		unused := []string{}
+		if len(dev.fallback) > 0 {
+			unused = []string{crypto.KeyAlgSignedCurve25519}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"next_batch": "s1",
+			"rooms":      map[string]any{"join": map[string]any{}, "invite": map[string]any{}, "leave": map[string]any{}},
+			"to_device":  map[string]any{"events": inbox},
+			"device_one_time_keys_count": map[string]int{
+				"signed_curve25519": len(dev.otks),
+			},
+			"device_unused_fallback_key_types": unused,
+		})
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errcode":"M_UNRECOGNIZED"}`))
+	}
+}
+
+func e2eClient(t *testing.T, url, user, device, token string) *Client {
+	t.Helper()
+	c, err := New(Options{HomeserverURL: url})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Restore(Session{
+		UserID:        id.UserID(user),
+		DeviceID:      id.DeviceID(device),
+		AccessToken:   token,
+		HomeserverURL: url,
+		AuthAPI:       AuthLegacy,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestEncryptedToDeviceRoundTrip(t *testing.T) {
+	hs := newE2EHS()
+	hs.add("@alice:example.org", "ALICE", "alice-tok")
+	hs.add("@bob:example.org", "BOB", "bob-tok")
+	srv := httptest.NewServer(hs)
+	defer srv.Close()
+
+	alice := e2eClient(t, srv.URL, "@alice:example.org", "ALICE", "alice-tok")
+	defer alice.Close()
+	bob := e2eClient(t, srv.URL, "@bob:example.org", "BOB", "bob-tok")
+	defer bob.Close()
+
+	if _, err := alice.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	err := alice.SendEncryptedToDevice(context.Background(), "m.dummy", "txn1", map[id.UserID]map[id.DeviceID]any{
+		"@bob:example.org": {
+			"BOB": map[string]any{},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(context.Background(), SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	got := bob.ToDeviceEvents()
+	if len(got) != 1 {
+		t.Fatalf("bob events: %+v errs=%v", got, bob.ToDeviceErrors())
+	}
+	if got[0].Type != "m.dummy" || !got[0].Encrypted || got[0].Sender != "@alice:example.org" {
+		t.Fatalf("event: %+v", got[0])
+	}
+
+	err = bob.SendEncryptedToDevice(context.Background(), event.TypeDummy, "txn2", map[id.UserID]map[id.DeviceID]any{
+		"@alice:example.org": {
+			"ALICE": map[string]any{"ok": true},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.SyncOnce(context.Background(), SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	got = alice.ToDeviceEvents()
+	if len(got) != 1 || got[0].Type != event.TypeDummy {
+		t.Fatalf("alice events: %+v errs=%v", got, alice.ToDeviceErrors())
+	}
+}
+
+func TestToDeviceDecryptFailureIsTyped(t *testing.T) {
+	hs := newE2EHS()
+	hs.add("@bob:example.org", "BOB", "bob-tok")
+	srv := httptest.NewServer(hs)
+	defer srv.Close()
+	bob := e2eClient(t, srv.URL, "@bob:example.org", "BOB", "bob-tok")
+	defer bob.Close()
+	if _, err := bob.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	hs.mu.Lock()
+	hs.byUser["@bob:example.org"]["BOB"].inbox = []map[string]any{{
+		"type":   event.TypeRoomEncrypted,
+		"sender": "@alice:example.org",
+		"content": map[string]any{
+			"algorithm":  crypto.AlgorithmOlm,
+			"sender_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+			"ciphertext": map[string]any{},
+		},
+	}}
+	hs.mu.Unlock()
+	if _, err := bob.SyncOnce(context.Background(), SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	errs := bob.ToDeviceErrors()
+	if len(errs) != 1 {
+		t.Fatalf("errs=%v", errs)
+	}
+	var de *crypto.DecryptError
+	if !errors.As(errs[0], &de) {
+		t.Fatalf("got %T %v", errs[0], errs[0])
+	}
+}

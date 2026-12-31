@@ -71,7 +71,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Access tokens | [Using access tokens](https://spec.matrix.org/v1.20/client-server-api/#using-access-tokens) | Implemented | `Authorization: Bearer`. Query-string tokens are rejected. |
 | Tokens and devices | [Relationship between access tokens and devices](https://spec.matrix.org/v1.20/client-server-api/#relationship-between-access-tokens-and-devices) | Implemented | Login and OAuth grants bind the session to a `device_id`. |
 | Token refresh (legacy) | [Refreshing access tokens](https://spec.matrix.org/v1.20/client-server-api/#refreshing-access-tokens) | Implemented | `POST /_matrix/client/v3/refresh`, `refresh_token: true` on login. |
-| Soft logout | [Soft logout](https://spec.matrix.org/v1.20/client-server-api/#soft-logout) | Implemented | `SoftLogoutError` is distinct from a hard `M_UNKNOWN_TOKEN`. Crypto-state handling waits for later phases. |
+| Soft logout | [Soft logout](https://spec.matrix.org/v1.20/client-server-api/#soft-logout) | Implemented | `SoftLogoutError` is distinct from a hard `M_UNKNOWN_TOKEN`. Soft logout keeps the crypto store; hard logout clears it. |
 | Legacy login | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Implemented | `GET`/`POST /login` with `m.login.password` and `m.login.token`. |
 | User-Interactive Authentication | [User-Interactive Authentication API](https://spec.matrix.org/v1.20/client-server-api/#user-interactive-authentication-api) | Implemented | Challenge parsing and password, dummy, and session auth helpers. Device deletion completes UIA with a password on the legacy API. |
 | Logout | [Login](https://spec.matrix.org/v1.20/client-server-api/#legacy-login) | Implemented | `/logout` and `/logout/all` on the legacy API; token revocation on OAuth. |
@@ -183,7 +183,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
 | Device management | [Device Management](https://spec.matrix.org/v1.20/client-server-api/#device-management) | Implemented | List, rename, and delete devices. Deletion uses UIA on the legacy API. OAuth sessions use the account-management URL. |
-| Send-to-device messaging | [Send-to-Device messaging](https://spec.matrix.org/v1.20/client-server-api/#send-to-device-messaging) | Planned for v1 | Required for Olm key traffic, verification, and secret requests. |
+| Send-to-device messaging | [Send-to-Device messaging](https://spec.matrix.org/v1.20/client-server-api/#send-to-device-messaging) | Implemented | `PUT /sendToDevice/{eventType}/{txnId}` and to-device delivery from `/sync`. |
 
 ## End-to-end encryption
 
@@ -195,9 +195,9 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | Recommended client behaviour | [Recommended client behaviour](https://spec.matrix.org/v1.20/client-server-api/#recommended-client-behaviour) | Planned for v1 | Cross-sign devices; prefer not to send room keys to unverified devices. |
 | Key distribution | [Key Distribution](https://spec.matrix.org/v1.20/client-server-api/#key-distribution) | Implemented | `/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`. Device-key and one-time-key signatures are verified. |
 | Device keys | [Key algorithms](https://spec.matrix.org/v1.20/client-server-api/#key-algorithms) | Implemented | Ed25519 and Curve25519 identity keys, generated locally and uploaded as signed `device_keys`. |
-| One-time and fallback keys | [One-time and fallback keys](https://spec.matrix.org/v1.20/client-server-api/#one-time-and-fallback-keys) | Planned for v1 | Replenish OTKs; rotate fallback keys after use. |
+| One-time and fallback keys | [One-time and fallback keys](https://spec.matrix.org/v1.20/client-server-api/#one-time-and-fallback-keys) | Implemented | Replenish OTKs when the server count drops; rotate fallback keys after use. |
 | Olm ratchet | [Olm: A Cryptographic Ratchet](https://spec.matrix.org/v1.20/olm-megolm/olm/) | Implemented | Pure-Go Olm v1 double ratchet, pre-key and normal messages. |
-| Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Planned for v1 | Encrypted to-device for room keys and secrets. |
+| Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Implemented | Encrypted to-device events; `/sync` decrypts them or reports `crypto.DecryptError`. |
 | Megolm ratchet | [Megolm group ratchet](https://spec.matrix.org/v1.20/olm-megolm/megolm/) | Planned for v1 | Pure-Go Megolm v1. |
 | Megolm messaging | [`m.megolm.v1.aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#mmegolmv1aes-sha2) | Planned for v1 | Encrypt and decrypt room events; rotate sessions. |
 | Key sharing between devices | [Sharing keys between devices](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-devices) | Planned for v1 | `m.room_key`, `m.room_key_request`, `m.forwarded_room_key`. |

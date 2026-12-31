@@ -21,6 +21,8 @@ const (
 	TypeTyping            = "m.typing"
 	TypeFullyRead         = "m.fully_read"
 	TypeMarkedUnread      = "m.marked_unread"
+	TypeRoomEncrypted     = "m.room.encrypted"
+	TypeDummy             = "m.dummy"
 )
 
 // Message msgtypes used by instant messaging.
