@@ -136,7 +136,9 @@ func (c *Client) encryptOlm(ctx context.Context, acct *crypto.Account, sess Sess
 	if err != nil {
 		return nil, err
 	}
-	c.saveSession(dk.Curve25519, session)
+	if err := c.saveSession(ctx, dk.Curve25519, session); err != nil {
+		return nil, err
+	}
 	return map[string]any{
 		"algorithm":  crypto.AlgorithmOlm,
 		"sender_key": acct.IdentityKeys().Curve25519,
@@ -150,7 +152,10 @@ func (c *Client) encryptOlm(ctx context.Context, acct *crypto.Account, sess Sess
 }
 
 func (c *Client) sessionForSend(ctx context.Context, acct *crypto.Account, dk crypto.DeviceKeys) (*olm.Session, error) {
-	sessions := c.sessionsFor(dk.Curve25519)
+	sessions, err := c.sessionsFor(ctx, dk.Curve25519)
+	if err != nil {
+		return nil, err
+	}
 	if len(sessions) > 0 {
 		return sessions[len(sessions)-1], nil
 	}
@@ -258,7 +263,9 @@ func (c *Client) decryptOlmToDevice(ctx context.Context, acct *crypto.Account, e
 		return ToDeviceEvent{}, &crypto.DecryptError{Sender: ev.Sender, Reason: "recipient key mismatch"}
 	}
 	if session != nil {
-		c.saveSession(content.SenderKey, session)
+		if err := c.saveSession(ctx, content.SenderKey, session); err != nil {
+			return ToDeviceEvent{}, &crypto.DecryptError{Sender: ev.Sender, Reason: "save session", Err: err}
+		}
 	}
 	return ToDeviceEvent{
 		Type:      payload.Type,
@@ -269,7 +276,10 @@ func (c *Client) decryptOlmToDevice(ctx context.Context, acct *crypto.Account, e
 }
 
 func (c *Client) decryptOlm(ctx context.Context, acct *crypto.Account, senderKey string, msg olm.Message) ([]byte, *olm.Session, error) {
-	sessions := c.sessionsFor(senderKey)
+	sessions, err := c.sessionsFor(ctx, senderKey)
+	if err != nil {
+		return nil, nil, err
+	}
 	if msg.Type == olm.MessageTypePreKey {
 		for _, s := range sessions {
 			if s.MatchesInbound(msg) {
@@ -282,6 +292,9 @@ func (c *Client) decryptOlm(ctx context.Context, acct *crypto.Account, senderKey
 			return nil, nil, err
 		}
 		acct.RemoveOneTimeKey(s.TheirOneTimeKey())
+		if err := c.persistAccount(ctx, acct); err != nil {
+			return nil, nil, err
+		}
 		return pt, s, nil
 	}
 	for i := len(sessions) - 1; i >= 0; i-- {
@@ -293,30 +306,80 @@ func (c *Client) decryptOlm(ctx context.Context, acct *crypto.Account, senderKey
 	return nil, nil, fmt.Errorf("olm: no session for normal message")
 }
 
-func (c *Client) sessionsFor(senderKey string) []*olm.Session {
+func (c *Client) sessionsFor(ctx context.Context, senderKey string) ([]*olm.Session, error) {
+	if err := c.loadSessions(ctx, senderKey); err != nil {
+		return nil, err
+	}
 	c.sessionMu.Lock()
 	defer c.sessionMu.Unlock()
 	src := c.sessions[senderKey]
 	out := make([]*olm.Session, len(src))
 	copy(out, src)
-	return out
+	return out, nil
 }
 
-func (c *Client) saveSession(senderKey string, session *olm.Session) {
-	if session == nil {
-		return
+func (c *Client) loadSessions(ctx context.Context, senderKey string) error {
+	c.sessionMu.Lock()
+	loaded := c.sessionsLoaded[senderKey]
+	c.sessionMu.Unlock()
+	if loaded {
+		return nil
+	}
+	blobs, err := c.crypto.Sessions(ctx, senderKey)
+	if err != nil {
+		return err
+	}
+	var loadedSess []*olm.Session
+	for _, blob := range blobs {
+		s, err := olm.UnpickleSession(c.pickleKey, blob)
+		if err != nil {
+			return err
+		}
+		loadedSess = append(loadedSess, s)
 	}
 	c.sessionMu.Lock()
 	defer c.sessionMu.Unlock()
+	if c.sessionsLoaded[senderKey] {
+		return nil
+	}
+	have := map[string]bool{}
+	for _, s := range c.sessions[senderKey] {
+		have[s.ID()] = true
+	}
+	for _, s := range loadedSess {
+		if have[s.ID()] {
+			continue
+		}
+		c.sessions[senderKey] = append(c.sessions[senderKey], s)
+	}
+	c.sessionsLoaded[senderKey] = true
+	return nil
+}
+
+func (c *Client) saveSession(ctx context.Context, senderKey string, session *olm.Session) error {
+	if session == nil {
+		return nil
+	}
+	c.sessionMu.Lock()
 	list := c.sessions[senderKey]
+	replaced := false
 	for i, s := range list {
 		if s.ID() == session.ID() {
 			list[i] = session
 			c.sessions[senderKey] = list
-			return
+			replaced = true
+			break
 		}
 	}
-	c.sessions[senderKey] = append(list, session)
+	if !replaced {
+		c.sessions[senderKey] = append(list, session)
+	}
+	c.sessionMu.Unlock()
+	blob, err := session.Pickle(c.pickleKey)
+	if err != nil {
+		return err
+	}
+	return c.crypto.SaveSession(ctx, senderKey, session.ID(), blob)
 }
 
 func (c *Client) noteToDevice(ev ToDeviceEvent) {
@@ -415,5 +478,8 @@ func (c *Client) uploadGenerated(ctx context.Context, acct *crypto.Account) (*ap
 		return nil, err
 	}
 	acct.MarkKeysAsPublished()
+	if err := c.persistAccount(ctx, acct); err != nil {
+		return nil, err
+	}
 	return resp, nil
 }

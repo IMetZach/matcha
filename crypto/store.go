@@ -6,9 +6,8 @@ import (
 	"github.com/IMetZach/matcha/id"
 )
 
-// Store holds the local Olm account and cached device keys. Phase 04 ships
-// MemoryStore. Persistence beyond process memory is an open decision;
-// callers may supply their own Store.
+// Store holds the local Olm account, Olm session pickles, and cached
+// device keys. MemoryStore is process-local. FileStore persists pickles.
 type Store interface {
 	// Account returns the local Olm account, or nil if none is stored.
 	Account(ctx context.Context) (*Account, error)
@@ -27,6 +26,12 @@ type Store interface {
 	TrackDeviceList(ctx context.Context, userID id.UserID) error
 	// UntrackDeviceList stops tracking userID and drops cached keys.
 	UntrackDeviceList(ctx context.Context, userID id.UserID) error
+
+	// SaveSession stores a pickled Olm session keyed by the remote
+	// Curve25519 identity and the session ID.
+	SaveSession(ctx context.Context, senderKey, sessionID string, pickle []byte) error
+	// Sessions returns pickled sessions for senderKey.
+	Sessions(ctx context.Context, senderKey string) ([][]byte, error)
 
 	// Clear discards all crypto state. Hard logout uses this. Soft logout
 	// must not call Clear.

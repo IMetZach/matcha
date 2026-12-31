@@ -14,6 +14,7 @@ type MemoryStore struct {
 	devices  map[id.UserID]map[id.DeviceID]DeviceKeys
 	outdated map[id.UserID]bool
 	tracked  map[id.UserID]bool
+	sessions map[string]map[string][]byte
 }
 
 // NewMemoryStore constructs an empty in-memory crypto store.
@@ -22,6 +23,7 @@ func NewMemoryStore() *MemoryStore {
 		devices:  map[id.UserID]map[id.DeviceID]DeviceKeys{},
 		outdated: map[id.UserID]bool{},
 		tracked:  map[id.UserID]bool{},
+		sessions: map[string]map[string][]byte{},
 	}
 }
 
@@ -123,6 +125,37 @@ func (m *MemoryStore) UntrackDeviceList(ctx context.Context, userID id.UserID) e
 	return nil
 }
 
+func (m *MemoryStore) SaveSession(ctx context.Context, senderKey, sessionID string, pickle []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	cp := make([]byte, len(pickle))
+	copy(cp, pickle)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.sessions[senderKey] == nil {
+		m.sessions[senderKey] = map[string][]byte{}
+	}
+	m.sessions[senderKey][sessionID] = cp
+	return nil
+}
+
+func (m *MemoryStore) Sessions(ctx context.Context, senderKey string) ([][]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	src := m.sessions[senderKey]
+	out := make([][]byte, 0, len(src))
+	for _, p := range src {
+		cp := make([]byte, len(p))
+		copy(cp, p)
+		out = append(out, cp)
+	}
+	return out, nil
+}
+
 func (m *MemoryStore) Clear(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -133,5 +166,6 @@ func (m *MemoryStore) Clear(ctx context.Context) error {
 	m.devices = map[id.UserID]map[id.DeviceID]DeviceKeys{}
 	m.outdated = map[id.UserID]bool{}
 	m.tracked = map[id.UserID]bool{}
+	m.sessions = map[string]map[string][]byte{}
 	return nil
 }

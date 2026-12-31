@@ -23,4 +23,7 @@ type Options struct {
 	// CryptoStore holds Olm keys and cached device keys. Nil uses
 	// crypto.MemoryStore.
 	CryptoStore crypto.Store
+	// PickleKey encrypts Olm session pickles. When CryptoStore is a
+	// *crypto.FileStore and PickleKey is empty, the store key is used.
+	PickleKey []byte
 }

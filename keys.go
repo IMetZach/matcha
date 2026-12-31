@@ -30,10 +30,14 @@ func (c *Client) Account(ctx context.Context) (*crypto.Account, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := c.crypto.SaveAccount(ctx, acct); err != nil {
+	if err := c.persistAccount(ctx, acct); err != nil {
 		return nil, err
 	}
 	return acct, nil
+}
+
+func (c *Client) persistAccount(ctx context.Context, acct *crypto.Account) error {
+	return c.crypto.SaveAccount(ctx, acct)
 }
 
 // UploadDeviceKeys uploads identity keys for the current device.
@@ -105,6 +109,9 @@ func (c *Client) uploadKeys(ctx context.Context, identityOnly bool, otkTarget in
 		return nil, err
 	}
 	acct.MarkKeysAsPublished()
+	if err := c.persistAccount(ctx, acct); err != nil {
+		return nil, err
+	}
 	return resp, nil
 }
 
@@ -236,6 +243,7 @@ func (c *Client) clearCrypto() {
 	}
 	c.sessionMu.Lock()
 	c.sessions = map[string][]*olm.Session{}
+	c.sessionsLoaded = map[string]bool{}
 	c.sessionMu.Unlock()
 }
 

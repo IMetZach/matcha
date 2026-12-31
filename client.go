@@ -15,20 +15,22 @@ import (
 
 // Client is the public Matrix client facade.
 type Client struct {
-	mu        sync.Mutex
-	api       *api.Client
-	opts      Options
-	session   Session
-	meta      *api.AuthMetadata
-	txn       api.TxnIDs
-	ctx       context.Context
-	cancel    context.CancelFunc
-	store     store.EventStore
-	crypto    crypto.Store
-	ephem     ephemeralState
-	toDevice  toDeviceState
-	sessions  map[string][]*olm.Session
-	sessionMu sync.Mutex
+	mu             sync.Mutex
+	api            *api.Client
+	opts           Options
+	session        Session
+	meta           *api.AuthMetadata
+	txn            api.TxnIDs
+	ctx            context.Context
+	cancel         context.CancelFunc
+	store          store.EventStore
+	crypto         crypto.Store
+	ephem          ephemeralState
+	toDevice       toDeviceState
+	sessions       map[string][]*olm.Session
+	sessionsLoaded map[string]bool
+	sessionMu      sync.Mutex
+	pickleKey      []byte
 }
 
 type ephemeralState struct {
@@ -68,14 +70,22 @@ func New(opts Options) (*Client, error) {
 	if cs == nil {
 		cs = crypto.NewMemoryStore()
 	}
+	pickleKey := append([]byte(nil), opts.PickleKey...)
+	if len(pickleKey) == 0 {
+		if fs, ok := cs.(*crypto.FileStore); ok {
+			pickleKey = fs.PickleKey()
+		}
+	}
 	return &Client{
-		api:      apiClient,
-		opts:     opts,
-		ctx:      ctx,
-		cancel:   cancel,
-		store:    st,
-		crypto:   cs,
-		sessions: map[string][]*olm.Session{},
+		api:            apiClient,
+		opts:           opts,
+		ctx:            ctx,
+		cancel:         cancel,
+		store:          st,
+		crypto:         cs,
+		sessions:       map[string][]*olm.Session{},
+		sessionsLoaded: map[string]bool{},
+		pickleKey:      pickleKey,
 		ephem: ephemeralState{
 			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
 			typing:       map[id.RoomID][]id.UserID{},

@@ -252,6 +252,83 @@ func TestEncryptedToDeviceRoundTrip(t *testing.T) {
 	}
 }
 
+func TestFileStoreKeepsSessionAcrossClients(t *testing.T) {
+	hs := newE2EHS()
+	hs.add("@alice:example.org", "ALICE", "alice-tok")
+	hs.add("@bob:example.org", "BOB", "bob-tok")
+	srv := httptest.NewServer(hs)
+	defer srv.Close()
+
+	key := []byte("0123456789abcdef0123456789abcdef")
+	aliceStore, err := crypto.NewFileStore(t.TempDir(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobDir := t.TempDir()
+	bobStore, err := crypto.NewFileStore(bobDir, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := New(Options{HomeserverURL: srv.URL, CryptoStore: aliceStore})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer alice.Close()
+	if err := alice.Restore(Session{UserID: "@alice:example.org", DeviceID: "ALICE", AccessToken: "alice-tok", HomeserverURL: srv.URL, AuthAPI: AuthLegacy}); err != nil {
+		t.Fatal(err)
+	}
+	bob, err := New(Options{HomeserverURL: srv.URL, CryptoStore: bobStore})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := bob.Restore(Session{UserID: "@bob:example.org", DeviceID: "BOB", AccessToken: "bob-tok", HomeserverURL: srv.URL, AuthAPI: AuthLegacy}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.UploadKeys(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := alice.SendEncryptedToDevice(context.Background(), "m.dummy", "txn1", map[id.UserID]map[id.DeviceID]any{
+		"@bob:example.org": {"BOB": map[string]any{}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SyncOnce(context.Background(), SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	if len(bob.ToDeviceEvents()) != 1 {
+		t.Fatalf("first decrypt: %+v %v", bob.ToDeviceEvents(), bob.ToDeviceErrors())
+	}
+	bob.Close()
+
+	bobStore2, err := crypto.NewFileStore(bobDir, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob2, err := New(Options{HomeserverURL: srv.URL, CryptoStore: bobStore2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bob2.Close()
+	if err := bob2.Restore(Session{UserID: "@bob:example.org", DeviceID: "BOB", AccessToken: "bob-tok", HomeserverURL: srv.URL, AuthAPI: AuthLegacy}); err != nil {
+		t.Fatal(err)
+	}
+	if err := alice.SendEncryptedToDevice(context.Background(), event.TypeDummy, "txn2", map[id.UserID]map[id.DeviceID]any{
+		"@bob:example.org": {"BOB": map[string]any{"n": 2}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob2.SyncOnce(context.Background(), SyncOptions{Timeout: -1}); err != nil {
+		t.Fatal(err)
+	}
+	got := bob2.ToDeviceEvents()
+	if len(got) != 1 || got[0].Type != event.TypeDummy {
+		t.Fatalf("reloaded decrypt: %+v errs=%v", got, bob2.ToDeviceErrors())
+	}
+}
+
 func TestToDeviceDecryptFailureIsTyped(t *testing.T) {
 	hs := newE2EHS()
 	hs.add("@bob:example.org", "BOB", "bob-tok")

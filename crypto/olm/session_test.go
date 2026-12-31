@@ -215,6 +215,40 @@ func TestMatchesInbound(t *testing.T) {
 	}
 }
 
+func TestSessionPickleContinuesRatchet(t *testing.T) {
+	_, _, alice, bob := pair(t)
+	reply, err := bob.Encrypt([]byte("reply"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.Decrypt(reply); err != nil {
+		t.Fatal(err)
+	}
+	key := bytes.Repeat([]byte{0x33}, 32)
+	blob, err := alice.Pickle(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := UnpickleSession(key, blob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := restored.Encrypt([]byte("after pickle"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := bob.Decrypt(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "after pickle" {
+		t.Fatalf("got %q", got)
+	}
+	if _, err := UnpickleSession([]byte("nope"), blob); err == nil {
+		t.Fatal("wrong key should fail")
+	}
+}
+
 func TestVarintRoundTrip(t *testing.T) {
 	for _, v := range []uint64{0, 1, 127, 128, 300, 1 << 20} {
 		enc := appendUvarint(nil, v)
