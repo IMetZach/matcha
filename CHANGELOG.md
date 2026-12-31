@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Olm account and session pickling, plus `crypto.FileStore` so identity keys, one-time keys, and sessions survive a process restart. Hard logout clears the store.
 - Encrypted to-device messaging (`m.room.encrypted` with Olm), send-to-device, one-time key replenish, and fallback key rotation. To-device decrypt failures are typed `crypto.DecryptError`.
 - Pure-Go Olm v1 sessions: pre-key and normal messages, out-of-order decrypt, and a decrypt fuzz target.
 - Device key upload, query, and claim (`/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`) with signature checks, plus an in-memory `crypto.Store`. Hard logout clears crypto state; a soft logout keeps it.
