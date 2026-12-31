@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -22,13 +21,14 @@ type SyncRequest struct {
 
 // SyncResponse is the /sync body.
 type SyncResponse struct {
-	AccountData            AccountDataEvents `json:"account_data"`
-	DeviceLists            json.RawMessage   `json:"device_lists,omitempty"`
-	DeviceOneTimeKeysCount map[string]int    `json:"device_one_time_keys_count,omitempty"`
-	NextBatch              string            `json:"next_batch"`
-	Presence               AccountDataEvents `json:"presence"`
-	Rooms                  SyncRooms         `json:"rooms"`
-	ToDevice               ToDeviceEvents    `json:"to_device"`
+	AccountData                  AccountDataEvents `json:"account_data"`
+	DeviceLists                  DeviceLists       `json:"device_lists,omitempty"`
+	DeviceOneTimeKeysCount       map[string]int    `json:"device_one_time_keys_count,omitempty"`
+	DeviceUnusedFallbackKeyTypes []string          `json:"device_unused_fallback_key_types,omitempty"`
+	NextBatch                    string            `json:"next_batch"`
+	Presence                     AccountDataEvents `json:"presence"`
+	Rooms                        SyncRooms         `json:"rooms"`
+	ToDevice                     ToDeviceEvents    `json:"to_device"`
 }
 
 // AccountDataEvents is a list of account-data or presence events.

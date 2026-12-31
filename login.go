@@ -130,6 +130,7 @@ func (c *Client) Logout(ctx context.Context) error {
 		return err
 	}
 	c.clearSession()
+	c.clearCrypto()
 	return nil
 }
 
@@ -146,6 +147,7 @@ func (c *Client) LogoutAll(ctx context.Context) error {
 		return err
 	}
 	c.clearSession()
+	c.clearCrypto()
 	return nil
 }
 

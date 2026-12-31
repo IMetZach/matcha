@@ -193,8 +193,8 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | --- | --- | --- | --- |
 | E2EE module overview | [End-to-End Encryption](https://spec.matrix.org/v1.20/client-server-api/#end-to-end-encryption) | Planned for v1 | `m.room.encryption`, encrypted events, withheld keys. |
 | Recommended client behaviour | [Recommended client behaviour](https://spec.matrix.org/v1.20/client-server-api/#recommended-client-behaviour) | Planned for v1 | Cross-sign devices; prefer not to send room keys to unverified devices. |
-| Key distribution | [Key Distribution](https://spec.matrix.org/v1.20/client-server-api/#key-distribution) | Planned for v1 | `/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`. |
-| Device keys | [Key algorithms](https://spec.matrix.org/v1.20/client-server-api/#key-algorithms) | Planned for v1 | Ed25519 and Curve25519 identity keys. |
+| Key distribution | [Key Distribution](https://spec.matrix.org/v1.20/client-server-api/#key-distribution) | Implemented | `/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`. Device-key and one-time-key signatures are verified. |
+| Device keys | [Key algorithms](https://spec.matrix.org/v1.20/client-server-api/#key-algorithms) | Implemented | Ed25519 and Curve25519 identity keys, generated locally and uploaded as signed `device_keys`. |
 | One-time and fallback keys | [One-time and fallback keys](https://spec.matrix.org/v1.20/client-server-api/#one-time-and-fallback-keys) | Planned for v1 | Replenish OTKs; rotate fallback keys after use. |
 | Olm ratchet | [Olm: A Cryptographic Ratchet](https://spec.matrix.org/v1.20/olm-megolm/olm/) | Planned for v1 | Pure-Go Olm v1 (`m.olm.v1.curve25519-aes-sha2`). |
 | Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Planned for v1 | Encrypted to-device for room keys and secrets. |

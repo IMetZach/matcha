@@ -1,0 +1,45 @@
+package crypto
+
+import (
+	"context"
+
+	"github.com/IMetZach/matcha/id"
+)
+
+// Store holds the local Olm account and cached device keys. Phase 04 ships
+// MemoryStore. Persistence beyond process memory is an open decision;
+// callers may supply their own Store.
+type Store interface {
+	// Account returns the local Olm account, or nil if none is stored.
+	Account(ctx context.Context) (*Account, error)
+	// SaveAccount records the local Olm account.
+	SaveAccount(ctx context.Context, account *Account) error
+
+	// SaveDeviceKeys caches a /keys/query result for userID.
+	SaveDeviceKeys(ctx context.Context, userID id.UserID, devices map[id.DeviceID]DeviceKeys) error
+	// DeviceKeys returns cached device keys for userID, or nil if unknown.
+	DeviceKeys(ctx context.Context, userID id.UserID) (map[id.DeviceID]DeviceKeys, error)
+	// MarkDeviceListOutdated records that userID's device list needs a query.
+	MarkDeviceListOutdated(ctx context.Context, userID id.UserID) error
+	// DeviceListOutdated reports whether userID needs a /keys/query.
+	DeviceListOutdated(ctx context.Context, userID id.UserID) (bool, error)
+	// TrackDeviceList starts tracking userID.
+	TrackDeviceList(ctx context.Context, userID id.UserID) error
+	// UntrackDeviceList stops tracking userID and drops cached keys.
+	UntrackDeviceList(ctx context.Context, userID id.UserID) error
+
+	// Clear discards all crypto state. Hard logout uses this. Soft logout
+	// must not call Clear.
+	Clear(ctx context.Context) error
+}
+
+// DeviceKeys is a verified device_keys object from /keys/query or /keys/upload.
+type DeviceKeys struct {
+	UserID     id.UserID
+	DeviceID   id.DeviceID
+	Algorithms []string
+	Curve25519 string
+	Ed25519    string
+	Signatures map[string]map[string]string
+	Raw        map[string]any
+}

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/IMetZach/matcha/crypto"
 	"github.com/IMetZach/matcha/store"
 )
 
@@ -19,4 +20,7 @@ type Options struct {
 	UserAgent string
 	// Store holds sync results. Nil uses store.Memory.
 	Store store.EventStore
+	// CryptoStore holds Olm keys and cached device keys. Nil uses
+	// crypto.MemoryStore.
+	CryptoStore crypto.Store
 }
