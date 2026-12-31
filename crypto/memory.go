@@ -15,6 +15,8 @@ type MemoryStore struct {
 	outdated map[id.UserID]bool
 	tracked  map[id.UserID]bool
 	sessions map[string]map[string][]byte
+	outbound map[id.RoomID][]byte
+	inbound  map[id.RoomID]map[string][]byte
 }
 
 // NewMemoryStore constructs an empty in-memory crypto store.
@@ -24,6 +26,8 @@ func NewMemoryStore() *MemoryStore {
 		outdated: map[id.UserID]bool{},
 		tracked:  map[id.UserID]bool{},
 		sessions: map[string]map[string][]byte{},
+		outbound: map[id.RoomID][]byte{},
+		inbound:  map[id.RoomID]map[string][]byte{},
 	}
 }
 
@@ -167,5 +171,84 @@ func (m *MemoryStore) Clear(ctx context.Context) error {
 	m.outdated = map[id.UserID]bool{}
 	m.tracked = map[id.UserID]bool{}
 	m.sessions = map[string]map[string][]byte{}
+	m.outbound = map[id.RoomID][]byte{}
+	m.inbound = map[id.RoomID]map[string][]byte{}
 	return nil
+}
+
+func clonePickle(p []byte) []byte {
+	if p == nil {
+		return nil
+	}
+	cp := make([]byte, len(p))
+	copy(cp, p)
+	return cp
+}
+
+func (m *MemoryStore) SaveOutboundGroupSession(ctx context.Context, roomID id.RoomID, pickle []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.outbound[roomID] = clonePickle(pickle)
+	return nil
+}
+
+func (m *MemoryStore) OutboundGroupSession(ctx context.Context, roomID id.RoomID) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return clonePickle(m.outbound[roomID]), nil
+}
+
+func (m *MemoryStore) DeleteOutboundGroupSession(ctx context.Context, roomID id.RoomID) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.outbound, roomID)
+	return nil
+}
+
+func (m *MemoryStore) SaveInboundGroupSession(ctx context.Context, roomID id.RoomID, sessionID string, pickle []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.inbound[roomID] == nil {
+		m.inbound[roomID] = map[string][]byte{}
+	}
+	m.inbound[roomID][sessionID] = clonePickle(pickle)
+	return nil
+}
+
+func (m *MemoryStore) InboundGroupSession(ctx context.Context, roomID id.RoomID, sessionID string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.inbound[roomID] == nil {
+		return nil, nil
+	}
+	return clonePickle(m.inbound[roomID][sessionID]), nil
+}
+
+func (m *MemoryStore) InboundGroupSessions(ctx context.Context, roomID id.RoomID) (map[string][]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	src := m.inbound[roomID]
+	out := make(map[string][]byte, len(src))
+	for k, v := range src {
+		out[k] = clonePickle(v)
+	}
+	return out, nil
 }

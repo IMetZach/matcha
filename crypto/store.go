@@ -6,8 +6,8 @@ import (
 	"github.com/IMetZach/matcha/id"
 )
 
-// Store holds the local Olm account, Olm session pickles, and cached
-// device keys. MemoryStore is process-local. FileStore persists pickles.
+// Store holds the local Olm account, Olm and Megolm session pickles, and
+// cached device keys. MemoryStore is process-local. FileStore persists pickles.
 type Store interface {
 	// Account returns the local Olm account, or nil if none is stored.
 	Account(ctx context.Context) (*Account, error)
@@ -32,6 +32,20 @@ type Store interface {
 	SaveSession(ctx context.Context, senderKey, sessionID string, pickle []byte) error
 	// Sessions returns pickled sessions for senderKey.
 	Sessions(ctx context.Context, senderKey string) ([][]byte, error)
+
+	// SaveOutboundGroupSession stores the pickled outbound Megolm session for roomID.
+	SaveOutboundGroupSession(ctx context.Context, roomID id.RoomID, pickle []byte) error
+	// OutboundGroupSession returns the pickled outbound Megolm session for roomID.
+	OutboundGroupSession(ctx context.Context, roomID id.RoomID) ([]byte, error)
+	// DeleteOutboundGroupSession drops the outbound Megolm session for roomID.
+	DeleteOutboundGroupSession(ctx context.Context, roomID id.RoomID) error
+
+	// SaveInboundGroupSession stores a pickled inbound Megolm session.
+	SaveInboundGroupSession(ctx context.Context, roomID id.RoomID, sessionID string, pickle []byte) error
+	// InboundGroupSession returns a pickled inbound Megolm session.
+	InboundGroupSession(ctx context.Context, roomID id.RoomID, sessionID string) ([]byte, error)
+	// InboundGroupSessions returns every pickled inbound session for roomID.
+	InboundGroupSessions(ctx context.Context, roomID id.RoomID) (map[string][]byte, error)
 
 	// Clear discards all crypto state. Hard logout uses this. Soft logout
 	// must not call Clear.
