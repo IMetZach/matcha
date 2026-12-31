@@ -1,0 +1,14 @@
+{
+  "type": "m.reaction",
+  "event_id": "$react:example.org",
+  "sender": "@alice:example.org",
+  "room_id": "!room:example.org",
+  "origin_server_ts": 3,
+  "content": {
+    "m.relates_to": {
+      "rel_type": "m.annotation",
+      "event_id": "$orig:example.org",
+      "key": "👍"
+    }
+  }
+}

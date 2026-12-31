@@ -14,6 +14,42 @@ const (
 	TypeTombstone         = "m.room.tombstone"
 	TypeHistoryVisibility = "m.room.history_visibility"
 	TypeDirect            = "m.direct"
+	TypeMessage           = "m.room.message"
+	TypeReaction          = "m.reaction"
+	TypeRedaction         = "m.room.redaction"
+	TypeReceipt           = "m.receipt"
+	TypeTyping            = "m.typing"
+	TypeFullyRead         = "m.fully_read"
+	TypeMarkedUnread      = "m.marked_unread"
+)
+
+// Message msgtypes used by instant messaging.
+const (
+	MsgText     = "m.text"
+	MsgEmote    = "m.emote"
+	MsgNotice   = "m.notice"
+	MsgImage    = "m.image"
+	MsgFile     = "m.file"
+	MsgAudio    = "m.audio"
+	MsgVideo    = "m.video"
+	MsgLocation = "m.location"
+)
+
+// Relation types. Rich replies use m.in_reply_to and omit rel_type.
+const (
+	RelReplace    = "m.replace"
+	RelAnnotation = "m.annotation"
+	RelThread     = "m.thread"
+	RelReference  = "m.reference"
+)
+
+// HTMLFormat is the only formatted_body format the spec currently defines.
+const HTMLFormat = "org.matrix.custom.html"
+
+// Receipt types.
+const (
+	ReceiptRead        = "m.read"
+	ReceiptReadPrivate = "m.read.private"
 )
 
 // Membership values for m.room.member.

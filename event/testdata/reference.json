@@ -1,0 +1,15 @@
+{
+  "type": "m.room.message",
+  "event_id": "$ref:example.org",
+  "sender": "@alice:example.org",
+  "room_id": "!room:example.org",
+  "origin_server_ts": 5,
+  "content": {
+    "msgtype": "m.notice",
+    "body": "see related",
+    "m.relates_to": {
+      "rel_type": "m.reference",
+      "event_id": "$target:example.org"
+    }
+  }
+}

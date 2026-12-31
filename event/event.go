@@ -52,6 +52,7 @@ type Unsigned struct {
 	PrevContent               json.RawMessage `json:"prev_content,omitempty"`
 	PrevSender                string          `json:"prev_sender,omitempty"`
 	RedactedBecause           *Event          `json:"redacted_because,omitempty"`
+	Relations                 json.RawMessage `json:"m.relations,omitempty"`
 	ReplacesState             string          `json:"replaces_state,omitempty"`
 	StickyDurationRemainingMS int64           `json:"sticky_duration_remaining_ms,omitempty"`
 	TransactionID             string          `json:"transaction_id,omitempty"`
@@ -96,6 +97,9 @@ func (e Event) Clone() Event {
 	if e.Unsigned.RedactedBecause != nil {
 		r := e.Unsigned.RedactedBecause.Clone()
 		out.Unsigned.RedactedBecause = &r
+	}
+	if e.Unsigned.Relations != nil {
+		out.Unsigned.Relations = append(json.RawMessage(nil), e.Unsigned.Relations...)
 	}
 	if e.Sticky != nil {
 		s := *e.Sticky

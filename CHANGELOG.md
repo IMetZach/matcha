@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Message send with transaction IDs for `m.room.message` (`m.text`, `m.emote`, `m.notice`, media msgtypes) including HTML `formatted_body` and `m.mentions`. Rich replies, edits, reactions, threads, and references use `m.relates_to`; `/relations` and `/threads` list related events.
 - Device list, rename, and delete. Legacy deletion completes UIA with a password when the homeserver demands it. OAuth sessions refuse the legacy delete endpoints and point at the account-management URL.
 - Room create, join by ID or alias, leave, forget, invite, kick, ban, and unban. State get/set for create, member, join rules, power levels (read), name, topic, avatar, canonical alias, encryption, tombstone, and history visibility. Alias resolve and list. `m.direct` account data. Path segments with Matrix identifiers are percent-encoded.
 - `/sync` long-poll loop with stored `next_batch`, filter upload and inline filters (including lazy-loading members), `/messages` gap fill for limited timelines, and single-event fetch. Cancelling the sync context or an expired token stops the loop.
