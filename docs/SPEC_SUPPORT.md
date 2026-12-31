@@ -143,9 +143,9 @@ These sections apply to every Client-Server client. They are not optional module
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| Receipts | [Receipts](https://spec.matrix.org/v1.20/client-server-api/#receipts) | Planned for v1 | `m.read`, `m.read.private`, fully-read helpers as needed. |
-| Read and unread markers | [Read and unread markers](https://spec.matrix.org/v1.20/client-server-api/#read-and-unread-markers) | Planned for v1 | `m.fully_read` and unread counts from sync. |
-| Typing notifications | [Typing Notifications](https://spec.matrix.org/v1.20/client-server-api/#typing-notifications) | Planned for v1 | Send and receive `m.typing`. |
+| Receipts | [Receipts](https://spec.matrix.org/v1.20/client-server-api/#receipts) | Implemented | `m.read`, `m.read.private`, fully-read helpers as needed. |
+| Read and unread markers | [Read and unread markers](https://spec.matrix.org/v1.20/client-server-api/#read-and-unread-markers) | Implemented | `m.fully_read` and unread counts from sync. |
+| Typing notifications | [Typing Notifications](https://spec.matrix.org/v1.20/client-server-api/#typing-notifications) | Implemented | Send and receive `m.typing`. |
 | Presence | [Presence](https://spec.matrix.org/v1.20/client-server-api/#presence) | Later | Online/offline/unavailable. A usable chat library can ship without it. |
 | Push notifications and push rules | [Push Notifications](https://spec.matrix.org/v1.20/client-server-api/#push-notifications) | Later | Pushers, rules, and `/notifications`. The app can add this after sync works. |
 | Push Gateway API | [Push Gateway API](https://spec.matrix.org/v1.20/push-gateway-api/) | Out of scope | Push gateway servers, not a client library. |

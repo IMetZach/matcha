@@ -21,6 +21,24 @@ type Client struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	store   store.EventStore
+	ephem   ephemeralState
+}
+
+type ephemeralState struct {
+	mu           sync.Mutex
+	receipts     map[id.RoomID]map[string]map[string]map[string]Receipt // room -> type -> thread -> user
+	typing       map[id.RoomID][]id.UserID
+	unread       map[id.RoomID]api.UnreadNotifications
+	threadUnread map[id.RoomID]map[string]api.UnreadNotifications
+}
+
+// Receipt is one user's read receipt for a room.
+type Receipt struct {
+	UserID   id.UserID
+	EventID  id.EventID
+	Type     string
+	ThreadID string
+	TS       int64
 }
 
 // New constructs a Client. HomeserverURL may be empty until discovery or login.
@@ -45,6 +63,12 @@ func New(opts Options) (*Client, error) {
 		ctx:    ctx,
 		cancel: cancel,
 		store:  st,
+		ephem: ephemeralState{
+			receipts:     map[id.RoomID]map[string]map[string]map[string]Receipt{},
+			typing:       map[id.RoomID][]id.UserID{},
+			unread:       map[id.RoomID]api.UnreadNotifications{},
+			threadUnread: map[id.RoomID]map[string]api.UnreadNotifications{},
+		},
 	}, nil
 }
 
