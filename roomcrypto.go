@@ -314,6 +314,33 @@ func (c *Client) sharedDeviceGone(ctx context.Context, out *outboundRoom) bool {
 	return false
 }
 
+func (c *Client) mayShareRoomKey(ctx context.Context, user id.UserID, device id.DeviceID, roomID id.RoomID) (bool, error) {
+	if c.opts.ShareKeysWithUnverifiedDevices {
+		return true, nil
+	}
+	if c.verificationSharesRoom(user, roomID) {
+		return true, nil
+	}
+	trust, err := c.DeviceTrust(ctx, user, device)
+	if err != nil {
+		return false, err
+	}
+	return trust.Trusted(), nil
+}
+
+func (c *Client) verificationSharesRoom(user id.UserID, roomID id.RoomID) bool {
+	for _, v := range c.verifications().List() {
+		if v.Transport != crypto.TransportInRoom || v.RoomID != roomID || v.OtherUser != user {
+			continue
+		}
+		if v.Phase == crypto.PhaseCancelled || v.Phase == crypto.PhaseDone {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
 func (c *Client) shareRoomKey(ctx context.Context, roomID id.RoomID, out *outboundRoom) error {
 	members, err := c.roomParticipants(ctx, roomID)
 	if err != nil {
@@ -343,6 +370,19 @@ func (c *Client) shareRoomKey(ctx context.Context, roomID id.RoomID, out *outbou
 				continue
 			}
 			if out.shared[user][string(device)] == dk.Curve25519 {
+				continue
+			}
+			ok, err := c.mayShareRoomKey(ctx, uid, device, roomID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				_ = c.sendWithheld(ctx, uid, device, crypto.WithheldInfo{
+					Code:      "m.unverified",
+					Reason:    "device is not cross-signed or verified",
+					RoomID:    string(roomID),
+					SessionID: out.sess.ID(),
+				})
 				continue
 			}
 			if messages[uid] == nil {

@@ -40,6 +40,8 @@ Work is planned in this order. Later phases wait until the previous phase has a 
 
 v1 should be enough for Bento and the protocol-neutral chat layer in LibNuri: log in (including refresh), sync, talk in rooms with the usual message relations, fetch authenticated media, persist account data, and run a solid E2EE path (Olm, Megolm, device / one-time / fallback keys, to-device, key sharing, SAS, cross-signing). Presence, search, push rules, and richer extras stay in Later unless a later decision moves them.
 
+Every **Planned for v1** row now has a working path. That set is what a `v1.0.0` release may claim. The library is not tagged `v1.0.0` until the maintainer asks. Key backup, QR-code verification, presence, search, and the other **Later** rows stay outstanding.
+
 ---
 
 ## Client-Server API core
@@ -191,8 +193,8 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 
 | Area | Spec | Status | Note |
 | --- | --- | --- | --- |
-| E2EE module overview | [End-to-End Encryption](https://spec.matrix.org/v1.20/client-server-api/#end-to-end-encryption) | Implemented | `m.room.encryption`, Megolm room events, and withheld keys. Cross-signing trust policy lands in Phase 06. |
-| Recommended client behaviour | [Recommended client behaviour](https://spec.matrix.org/v1.20/client-server-api/#recommended-client-behaviour) | Planned for v1 | Cross-sign devices; prefer not to send room keys to unverified devices. |
+| E2EE module overview | [End-to-End Encryption](https://spec.matrix.org/v1.20/client-server-api/#end-to-end-encryption) | Implemented | `m.room.encryption`, Megolm room events, withheld keys, and cross-signing trust for room-key share. |
+| Recommended client behaviour | [Recommended client behaviour](https://spec.matrix.org/v1.20/client-server-api/#recommended-client-behaviour) | Implemented | Room keys and forwarded keys are sent to cross-signed or locally verified devices. Unverified devices receive `m.unverified`. `Options.ShareKeysWithUnverifiedDevices` overrides the default. |
 | Key distribution | [Key Distribution](https://spec.matrix.org/v1.20/client-server-api/#key-distribution) | Implemented | `/keys/upload`, `/keys/query`, `/keys/claim`, `/keys/changes`. Device-key and one-time-key signatures are verified. |
 | Device keys | [Key algorithms](https://spec.matrix.org/v1.20/client-server-api/#key-algorithms) | Implemented | Ed25519 and Curve25519 identity keys, generated locally and uploaded as signed `device_keys`. |
 | One-time and fallback keys | [One-time and fallback keys](https://spec.matrix.org/v1.20/client-server-api/#one-time-and-fallback-keys) | Implemented | Replenish OTKs when the server count drops; rotate fallback keys after use. |
@@ -200,7 +202,7 @@ E2EE is optional in the spec feature profiles and required for Matcha's v1 encry
 | Olm messaging | [`m.olm.v1.curve25519-aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#molmv1curve25519-aes-sha2) | Implemented | Encrypted to-device events; `/sync` decrypts them or reports `crypto.DecryptError`. Accounts and sessions pickle to `crypto.FileStore`. |
 | Megolm ratchet | [Megolm group ratchet](https://spec.matrix.org/v1.20/olm-megolm/megolm/) | Implemented | Pure-Go Megolm v1 sessions, share/export, replay protection, and pickling. |
 | Megolm messaging | [`m.megolm.v1.aes-sha2`](https://spec.matrix.org/v1.20/client-server-api/#mmegolmv1aes-sha2) | Implemented | Encrypt and decrypt room events; rotate sessions; share `m.room_key` over Olm. |
-| Key sharing between devices | [Sharing keys between devices](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-devices) | Implemented | `m.room_key`, `m.room_key_request`, and same-user `m.forwarded_room_key`. Device verification of the requesting device lands in Phase 06. |
+| Key sharing between devices | [Sharing keys between devices](https://spec.matrix.org/v1.20/client-server-api/#sharing-keys-between-devices) | Implemented | `m.room_key`, `m.room_key_request`, and same-user `m.forwarded_room_key`. Forwarding checks that the requesting device is cross-signed or locally verified. |
 | Withheld keys | [Reporting that decryption keys are withheld](https://spec.matrix.org/v1.20/client-server-api/#reporting-that-decryption-keys-are-withheld) | Implemented | `m.room_key.withheld` surfaces as `crypto.DecryptError` with `Withheld` set. |
 | Key verification framework | [Device verification](https://spec.matrix.org/v1.20/client-server-api/#device-verification) | Implemented | In-room and to-device `m.key.verification.request`, `ready`, `start`, `cancel`, and `done`. |
 | SAS verification | [Short Authentication String (SAS) verification](https://spec.matrix.org/v1.20/client-server-api/#short-authentication-string-sas-verification) | Implemented | Decimal and emoji SAS with `curve25519-hkdf-sha256` and `hkdf-hmac-sha256.v2`. |

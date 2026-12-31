@@ -26,4 +26,8 @@ type Options struct {
 	// PickleKey encrypts Olm session pickles. When CryptoStore is a
 	// *crypto.FileStore and PickleKey is empty, the store key is used.
 	PickleKey []byte
+	// ShareKeysWithUnverifiedDevices sends room keys and forwarded keys to
+	// devices that are not cross-signed or locally verified. The default
+	// follows the recommended client behaviour and withholds those keys.
+	ShareKeysWithUnverifiedDevices bool
 }
