@@ -4,7 +4,7 @@ Matcha is a pure-Go, cgo-free Matrix client library. It is the planned Matrix ba
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for changelog, license, dependency, and Go rules.
 
-Phase 01 (foundation, discovery, and authentication), Phase 02 (sync, rooms, and state), Phase 03 (messaging, receipts, authenticated media, account data, and profiles), Phase 04 (Olm: device keys, sessions, encrypted to-device, and pickling), Phase 05 (Megolm: room encryption, key share, requests, forwarding, withheld keys, and encrypted attachments), and Phase 06 (verification, cross-signing, secret storage, and room-key trust policy) are implemented against offline fakes. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path. Planned-for-v1 coverage is complete in the library. `v1.0.0` is not tagged until the maintainer asks.
+Phase 01 (foundation, discovery, and authentication), Phase 02 (sync, rooms, and state), Phase 03 (messaging, receipts, authenticated media, account data, and profiles), Phase 04 (Olm: device keys, sessions, encrypted to-device, and pickling), Phase 05 (Megolm: room encryption, key share, requests, forwarding, withheld keys, and encrypted attachments), and Phase 06 (verification, cross-signing, secret storage, and room-key trust policy) are implemented against offline fakes. Spec coverage lives in [docs/SPEC_SUPPORT.md](docs/SPEC_SUPPORT.md). Rows marked Implemented have a working path. Planned-for-v1 coverage is complete in the library. Matcha 1.0.0 is the first release that claims that set.
 
 ## Changelog
 
@@ -12,8 +12,8 @@ Phase 01 (foundation, discovery, and authentication), Phase 02 (sync, rooms, and
 
 - Every pull request adds a bullet under `## [Unreleased]`, grouped as Added, Changed, Deprecated, Removed, Fixed, or Security.
 - Keep earlier version sections. Newest release stays first. Dates are ISO 8601 (`YYYY-MM-DD`).
-- A release moves the Unreleased groups under a new `## [vX.Y.Z] - YYYY-MM-DD` heading, leaves `## [Unreleased]` in place (empty groups omitted), and updates the compare links at the bottom. Older versions stay in the file.
-- Do not invent a tag or a compare URL for a version that does not exist. Matcha has no tags yet, so history stays under Unreleased until the first tag.
+- A release moves the Unreleased groups under a new `## [X.Y.Z] - YYYY-MM-DD` heading, leaves `## [Unreleased]` in place (empty groups omitted), and updates the compare links at the bottom. Older versions stay in the file.
+- Do not invent a tag or a compare URL for a version that does not exist. The first version section is `1.0.0`; its compare links use the `v1.0.0` tag.
 - No workflow or script may overwrite, regenerate, or delete `CHANGELOG.md`. If a workflow is added later, it appends or moves Unreleased entries and keeps every earlier version.
 
 ## Go version

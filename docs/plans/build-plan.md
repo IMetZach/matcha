@@ -1,6 +1,6 @@
 # Matcha build plan
 
-Matcha is delivered in PR-sized phases. The plan takes the library from an empty module to every **Planned for v1** and **Later** row in [docs/SPEC_SUPPORT.md](../SPEC_SUPPORT.md). **Out of scope** rows stay out. Nothing in that roadmap is implemented yet; this file is a delivery plan, not a support claim.
+Matcha is delivered in PR-sized phases. The plan takes the library from an empty module to every **Planned for v1** and **Later** row in [docs/SPEC_SUPPORT.md](../SPEC_SUPPORT.md). **Out of scope** rows stay out. Stage 1 (Phases 01–06) is complete: every Planned-for-v1 row is Implemented. Stage 2 (Phases 07–17) remains the delivery plan for Later rows. Support claims live in `docs/SPEC_SUPPORT.md`.
 
 Each phase is one or more pull requests against `main`. Later phases wait until the previous phase has a working path. Releases are tagged only when Zach says so. This plan does not merge, tag, or publish.
 
@@ -127,7 +127,7 @@ Bento follows the same adapter pattern for Matrix, beside an XMPP backend.
 
 ## Release mapping
 
-Matcha has no tags yet. Version numbers below are milestones the plan would use **if** Zach asks for a tag. Completing a phase on `main` does not create a tag or a GitHub Release.
+Version numbers below are milestones. Completing a phase on `main` does not create a tag or a GitHub Release. The `v0.x` milestones were not tagged. `v1.0.0` is the first release: Planned-for-v1 is complete after Phase 06. The tag and GitHub Release wait until Zach asks.
 
 | Milestone | Meaning |
 | --- | --- |
@@ -150,18 +150,21 @@ Matcha has no tags yet. Version numbers below are milestones the plan would use 
 | `v1.10.0` | Phase 16 — Sliding Sync, only if it is stable and Zach asks |
 | `v1.11.0` | Phase 17 — remaining Later rows |
 
-A `v0.x` tag is allowed after that phase lands, and only when Zach says so. `v1.0.0` waits until every Planned-for-v1 row has a working path. Later work is `v1.x` after that line.
+A `v0.x` tag was allowed after that phase landed, and only when Zach said so; those tags were not cut. `v1.0.0` is ready because every Planned-for-v1 row has a working path. Later work is `v1.x` after that line.
 
 ---
 
 ## Stage 1 — Planned for v1
+
+**Status:** complete. Phases 01–06 have working paths. `v1.0.0` may claim this stage.
 
 Phase order follows [SPEC_SUPPORT.md](../SPEC_SUPPORT.md): plain Client-Server API, Olm, Megolm, verification and cross-signing and secret storage, then key backup as Later in Stage 2. Client-Server work is split into three phases so each stays reviewable.
 
 ### Phase 01 — Foundation, discovery, and authentication
 
 **Depends on:** nothing.  
-**Release mapping:** `v0.1.0`.
+**Release mapping:** `v0.1.0`.  
+**Status:** complete.
 
 #### Goal
 
@@ -226,7 +229,8 @@ None.
 ### Phase 02 — Sync, rooms, and state
 
 **Depends on:** Phase 01.  
-**Release mapping:** `v0.2.0`.
+**Release mapping:** `v0.2.0`.  
+**Status:** complete.
 
 #### Goal
 
@@ -293,7 +297,8 @@ Phase 01 session, HTTP client, and error types. Device deletion uses Phase 01 UI
 ### Phase 03 — Messaging, receipts, media, and account data
 
 **Depends on:** Phase 02.  
-**Release mapping:** `v0.3.0`. Completes the plain Client-Server path for unencrypted chat.
+**Release mapping:** `v0.3.0`. Completes the plain Client-Server path for unencrypted chat.  
+**Status:** complete.
 
 #### Goal
 
@@ -357,7 +362,8 @@ Phase 02 sync and rooms. Sends use Phase 01 txn IDs.
 ### Phase 04 — Olm
 
 **Depends on:** Phase 03.  
-**Release mapping:** `v0.4.0`.
+**Release mapping:** `v0.4.0`.  
+**Status:** complete.
 
 #### Goal
 
@@ -410,7 +416,8 @@ Unit tests and published Olm vectors. Fuzzing on decrypt and on key JSON. Two in
 ### Phase 05 — Megolm
 
 **Depends on:** Phase 04.  
-**Release mapping:** `v0.5.0`.
+**Release mapping:** `v0.5.0`.  
+**Status:** complete.
 
 #### Goal
 
@@ -464,7 +471,8 @@ Published Megolm vectors, two-device in-process key share, encrypted attachment 
 ### Phase 06 — Verification, cross-signing, and secret storage
 
 **Depends on:** Phase 05.  
-**Release mapping:** `v0.6.0`, then **`v1.0.0`** once every Planned-for-v1 row has a working path.
+**Release mapping:** `v0.6.0`, then **`v1.0.0`**.  
+**Status:** complete. Planned-for-v1 coverage is complete.
 
 #### Goal
 
@@ -515,11 +523,13 @@ In-process two-device SAS and cross-signing. SSSS round-trip with a recovery key
 
 #### v1.0.0 line
 
-**`v1.0.0` is the first release that may claim Planned-for-v1.** It includes Phases 01–06: login and refresh, sync, rooms, messaging relations, authenticated media, account data, Olm, Megolm, key share, SAS, cross-signing, and secret storage. Presence, search, push rules, key backup, and other Later rows are still outstanding. Tag `v1.0.0` only when Zach says so.
+**`v1.0.0` is the first release that claims Planned-for-v1.** It includes Phases 01–06: login and refresh, sync, rooms, messaging relations, authenticated media, account data, Olm, Megolm, key share, SAS, cross-signing, and secret storage. Presence, search, push rules, key backup, and other Later rows are still outstanding. Tag `v1.0.0` only when Zach says so.
 
 ---
 
 ## Stage 2 — Later
+
+**Status:** not started. These phases remain after `v1.0.0`.
 
 Later phases start after the v1.0.0 line. Key backup is Stage 2 even though `docs/SPEC_SUPPORT.md` lists it as implementation phase 5: the spec table marks server-side key backup **Later**, and "What v1 is for" stops at SAS and cross-signing.
 
