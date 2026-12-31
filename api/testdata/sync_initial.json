@@ -1,0 +1,62 @@
+{
+  "next_batch": "s_initial",
+  "account_data": {
+    "events": [
+      {
+        "type": "m.direct",
+        "content": {
+          "@bob:example.org": ["!room:example.org"]
+        }
+      }
+    ]
+  },
+  "rooms": {
+    "join": {
+      "!room:example.org": {
+        "state": {
+          "events": [
+            {
+              "type": "m.room.create",
+              "state_key": "",
+              "sender": "@alice:example.org",
+              "event_id": "$create:example.org",
+              "origin_server_ts": 1,
+              "content": {"room_version": "12", "creator": "@alice:example.org"}
+            },
+            {
+              "type": "m.room.member",
+              "state_key": "@alice:example.org",
+              "sender": "@alice:example.org",
+              "event_id": "$member:example.org",
+              "origin_server_ts": 2,
+              "content": {"membership": "join", "displayname": "Alice"}
+            },
+            {
+              "type": "m.room.name",
+              "state_key": "",
+              "sender": "@alice:example.org",
+              "event_id": "$name:example.org",
+              "origin_server_ts": 3,
+              "content": {"name": "Hall"}
+            }
+          ]
+        },
+        "timeline": {
+          "events": [
+            {
+              "type": "m.room.message",
+              "sender": "@alice:example.org",
+              "event_id": "$msg1:example.org",
+              "origin_server_ts": 4,
+              "content": {"body": "hello", "msgtype": "m.text"}
+            }
+          ],
+          "prev_batch": "t_prev"
+        },
+        "account_data": {"events": []}
+      }
+    },
+    "invite": {},
+    "leave": {}
+  }
+}

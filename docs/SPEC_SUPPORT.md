@@ -52,10 +52,10 @@ These sections apply to every Client-Server client. They are not optional module
 | Server discovery | [Server Discovery](https://spec.matrix.org/v1.20/client-server-api/#server-discovery) | Implemented | `GET /.well-known/matrix/client`. Follows 30x redirects and falls back on 404. |
 | API versions | [API Versions](https://spec.matrix.org/v1.20/client-server-api/#api-versions) | Implemented | `GET /_matrix/client/versions`. |
 | Capabilities negotiation | [Capabilities negotiation](https://spec.matrix.org/v1.20/client-server-api/#capabilities-negotiation) | Implemented | Typed `/capabilities`, including room versions and password change. |
-| Filtering | [Filtering](https://spec.matrix.org/v1.20/client-server-api/#filtering) | Planned for v1 | Sync filters, including lazy-loading members. |
+| Filtering | [Filtering](https://spec.matrix.org/v1.20/client-server-api/#filtering) | Implemented | Sync filters, including lazy-loading members. |
 | Events | [Events](https://spec.matrix.org/v1.20/client-server-api/#events) | Implemented | Room event format, stripped state, size limits. |
-| Syncing | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Planned for v1 | `GET /_matrix/client/v3/sync` long-poll, `next_batch`, limited timelines, `/messages` gap fill. |
-| Historical events | [Getting events for a room](https://spec.matrix.org/v1.20/client-server-api/#getting-events-for-a-room) | Planned for v1 | `/messages`, single event fetch, `/context` can wait (see Event Context). |
+| Syncing | [Syncing](https://spec.matrix.org/v1.20/client-server-api/#syncing) | Implemented | `GET /_matrix/client/v3/sync` long-poll, `next_batch`, limited timelines, `/messages` gap fill. |
+| Historical events | [Getting events for a room](https://spec.matrix.org/v1.20/client-server-api/#getting-events-for-a-room) | Implemented | `/messages` and single event fetch. `/context` stays Later (see Event Context). |
 | Sending events | [Sending events to a room](https://spec.matrix.org/v1.20/client-server-api/#sending-events-to-a-room) | Planned for v1 | State and message send with txn IDs. |
 | Redactions | [Redactions](https://spec.matrix.org/v1.20/client-server-api/#redactions) | Planned for v1 | Redact events; apply room-version redaction rules on receive. |
 | Event relationships | [Forming relationships between events](https://spec.matrix.org/v1.20/client-server-api/#forming-relationships-between-events) | Planned for v1 | `/relations` used by edits, reactions, replies, and threads. |
