@@ -27,7 +27,7 @@ Every row is **not implemented yet**.
 
 ## Implementation phase order
 
-Work is planned in this order. Later phases wait until the previous phase has a working path.
+Work is planned in this order. Later phases wait until the previous phase has a working path. Delivery phases, architecture, acceptance criteria, and release mapping are in [docs/plans/build-plan.md](plans/build-plan.md).
 
 1. **Plain Client-Server API** — discovery, login (legacy and OAuth 2.0), token refresh, `/sync`, rooms, state, messaging, edits, replies, reactions, threads, redactions, receipts, typing, authenticated media, account data.
 2. **Olm** — device keys, one-time and fallback keys, Olm sessions, encrypted to-device.
