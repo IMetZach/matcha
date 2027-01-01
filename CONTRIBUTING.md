@@ -14,7 +14,7 @@ A release moves those Unreleased entries under a new `## [X.Y.Z] - YYYY-MM-DD` h
 
 No workflow or script may overwrite `CHANGELOG.md`. If a workflow is added later, it keeps the running log and every earlier version.
 
-Version sections use `[X.Y.Z]` headings. Compare links use the `vX.Y.Z` tag. The latest prepared version section is `1.1.0`. Do not invent compare links for a version that does not exist.
+Version sections use `[X.Y.Z]` headings. Compare links use the `vX.Y.Z` tag. The latest prepared version section is `1.2.0`. Do not invent compare links for a version that does not exist.
 
 ## License
 
