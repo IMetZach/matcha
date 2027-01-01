@@ -34,13 +34,13 @@ Work is planned in this order. Later phases wait until the previous phase has a 
 2. **Olm** — device keys, one-time and fallback keys, Olm sessions, encrypted to-device.
 3. **Megolm** — room encryption, inbound/outbound sessions, key sharing and forwarding between a user's devices.
 4. **Verification and cross-signing** — SAS verification, cross-signing, and secure secret storage so a usable encrypted client can trust devices.
-5. **Key backup** — server-side Megolm key backup, after verification and secret storage exist. Implemented for `v1.1.0`.
+5. **Key backup** — server-side Megolm key backup, after verification and secret storage exist. Implemented. `v1.1.0` claims this row.
 
 ## What v1 is for
 
 v1 should be enough for Bento and the protocol-neutral chat layer in LibNuri: log in (including refresh), sync, talk in rooms with the usual message relations, fetch authenticated media, persist account data, and run a solid E2EE path (Olm, Megolm, device / one-time / fallback keys, to-device, key sharing, SAS, cross-signing). Presence, search, push rules, and richer extras stay in Later unless a later decision moves them.
 
-Every former **Planned for v1** row is **Implemented** and has a working path. That set is what `v1.0.0` claims. Server-side key backup is Implemented for `v1.1.0`. QR-code verification, presence, search, and the other remaining **Later** rows stay outstanding. No row remains marked **Planned for v1**.
+Every former **Planned for v1** row is **Implemented** and has a working path. That set is what `v1.0.0` claims. Server-side key backup is **Implemented**. That row is what `v1.1.0` claims. QR-code verification, presence, search, and the other remaining **Later** rows stay outstanding. No row remains marked **Planned for v1**.
 
 ---
 

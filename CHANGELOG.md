@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
+### Changed
+
+- Release notes, spec coverage, and the build plan now describe Matcha 1.1.0: Phase 07 server-side key backup is Implemented, and remaining Later rows stay outstanding.
+
 ### Added
 
 - Megolm key-backup cryptography for `m.megolm_backup.v1.curve25519-aes-sha2`: encrypt and decrypt backed-up sessions, and sign or verify backup `auth_data`.
@@ -57,5 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build plan in `docs/plans/build-plan.md` covering Planned-for-v1 and Later spec rows, architecture, and v0.x / v1.0.0 release mapping. README and `docs/SPEC_SUPPORT.md` link the plan.
 - Running changelog convention documented in `AGENTS.md` and `CONTRIBUTING.md`: every pull request adds an Unreleased entry; a release moves those entries under the new version heading. No workflow may overwrite `CHANGELOG.md`.
 
-[Unreleased]: https://github.com/IMetZach/matcha/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/IMetZach/matcha/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/IMetZach/matcha/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/IMetZach/matcha/releases/tag/v1.0.0
