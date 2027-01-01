@@ -1,6 +1,6 @@
 # Matcha build plan
 
-Matcha is delivered in PR-sized phases. The plan takes the library from an empty module to every **Planned for v1** and **Later** row in [docs/SPEC_SUPPORT.md](../SPEC_SUPPORT.md). **Out of scope** rows stay out. Stage 1 (Phases 01–06) is complete: every Planned-for-v1 row is Implemented. Phase 07 is complete: server-side key backup is Implemented. Stage 2 Phases 08–17 remain the delivery plan for remaining Later rows. Support claims live in `docs/SPEC_SUPPORT.md`.
+Matcha is delivered in PR-sized phases. The plan takes the library from an empty module to every **Planned for v1** and **Later** row in [docs/SPEC_SUPPORT.md](../SPEC_SUPPORT.md). **Out of scope** rows stay out. Stage 1 (Phases 01–06) is complete: every Planned-for-v1 row is Implemented. Phase 07 is complete: server-side key backup is Implemented. Phase 08 is complete: registration and account management is Implemented. Stage 2 Phases 09–17 remain the delivery plan for remaining Later rows. Support claims live in `docs/SPEC_SUPPORT.md`.
 
 Each phase is one or more pull requests against `main`. Later phases wait until the previous phase has a working path. Releases are tagged only when Zach says so. This plan does not merge, tag, or publish.
 
@@ -127,7 +127,7 @@ Bento follows the same adapter pattern for Matrix, beside an XMPP backend.
 
 ## Release mapping
 
-Version numbers below are milestones. Completing a phase on `main` does not create a tag or a GitHub Release. The `v0.x` milestones were not tagged. `v1.0.0` is the first release: Planned-for-v1 is complete after Phase 06. `v1.1.0` is Phase 07 key backup. The tag and GitHub Release wait until Zach asks.
+Version numbers below are milestones. Completing a phase on `main` does not create a tag or a GitHub Release. The `v0.x` milestones were not tagged. `v1.0.0` is the first release: Planned-for-v1 is complete after Phase 06. `v1.1.0` is Phase 07 key backup. `v1.2.0` is Phase 08 registration and account management. The tag and GitHub Release wait until Zach asks.
 
 | Milestone | Meaning |
 | --- | --- |
@@ -150,7 +150,7 @@ Version numbers below are milestones. Completing a phase on `main` does not crea
 | `v1.10.0` | Phase 16 — Sliding Sync, only if it is stable and Zach asks |
 | `v1.11.0` | Phase 17 — remaining Later rows |
 
-A `v0.x` tag was allowed after that phase landed, and only when Zach said so; those tags were not cut. `v1.0.0` is ready because every Planned-for-v1 row has a working path. `v1.1.0` is ready because Phase 07 key backup has a working path. Remaining Later work is `v1.x` after that line.
+A `v0.x` tag was allowed after that phase landed, and only when Zach said so; those tags were not cut. `v1.0.0` is ready because every Planned-for-v1 row has a working path. `v1.1.0` is ready because Phase 07 key backup has a working path. `v1.2.0` is ready because Phase 08 registration and account management has a working path. Remaining Later work is `v1.x` after that line.
 
 ---
 
@@ -529,7 +529,7 @@ In-process two-device SAS and cross-signing. SSSS round-trip with a recovery key
 
 ## Stage 2 — Later
 
-**Status:** in progress. Phase 07 is complete. `v1.1.0` may claim key backup. Phases 08–17 remain.
+**Status:** in progress. Phase 07 is complete. `v1.1.0` may claim key backup. Phase 08 is complete. `v1.2.0` may claim registration and account management. Phases 09–17 remain.
 
 Later phases start after the v1.0.0 line. Key backup is Stage 2 even though `docs/SPEC_SUPPORT.md` lists it as implementation phase 5: that row was **Later** after the v1.0.0 line, and "What v1 is for" stops at SAS and cross-signing.
 
@@ -576,7 +576,8 @@ In-process backup round-trip against `httptest` `/room_keys` fakes. Attributed v
 ### Phase 08 — Registration and account management
 
 **Depends on:** Phase 01 (auth, UIA). Independent of crypto except where 3PID or deactivation must clear stores.  
-**Release mapping:** `v1.2.0`.
+**Release mapping:** `v1.2.0`.  
+**Status:** complete. Registration, password change, deactivation, 3PID bind, login token for another device, locked/suspended errors, OpenID, invite permission, and third-party invites work against offline fakes. `v1.2.0` may claim this phase. Tag `v1.2.0` only when Zach says so.
 
 #### Goal
 
@@ -621,6 +622,10 @@ Phase 01 UIA and session. Phase 03 account data for invite permission.
 #### Test strategy
 
 `httptest` for each endpoint. UIA challenge fixtures. No identity-service client.
+
+#### v1.2.0 line
+
+**`v1.2.0` is the release that claims Phase 08 registration and account management.** It includes legacy registration, password change, deactivation, login tokens for another device, OpenID issue, homeserver 3PID add and bind, invite permission, and third-party invites. QR-code verification, presence, search, push rules, and the other remaining Later rows are still outstanding. Tag `v1.2.0` only when Zach says so.
 
 ---
 

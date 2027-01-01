@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
+### Changed
+
+- Release notes, spec coverage, and the build plan now describe Matcha 1.2.0: Phase 08 registration and account management is Implemented, and remaining Later rows stay outstanding.
+
 ### Added
 
 - Homeserver 3PID list, add, bind, delete, and unbind; invite-permission account data; and third-party invites through the homeserver. Identity Service lookups stay out of scope.
+- Login tokens for another device (`POST /login/get_token`) when `m.get_login_token` is enabled, and OpenID token issue for the current user.
+- Password change and account deactivation on the legacy API, including UIA and homeserver password-reset requestToken. Deactivation clears the session and crypto store. `M_USER_LOCKED` and `M_USER_SUSPENDED` surface as typed errors.
+- Legacy account registration: username availability, registration-token validity, `/register` with UIA (dummy, registration token, and terms), and homeserver email or MSISDN requestToken for registration.
 
 ## [1.1.0] - 2026-12-31
 
@@ -19,9 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Legacy account registration: username availability, registration-token validity, `/register` with UIA (dummy, registration token, and terms), and homeserver email or MSISDN requestToken for registration.
-- Password change and account deactivation on the legacy API, including UIA and homeserver password-reset requestToken. Deactivation clears the session and crypto store. `M_USER_LOCKED` and `M_USER_SUSPENDED` surface as typed errors.
-- Login tokens for another device (`POST /login/get_token`) when `m.get_login_token` is enabled, and OpenID token issue for the current user.
 - Megolm key-backup cryptography for `m.megolm_backup.v1.curve25519-aes-sha2`: encrypt and decrypt backed-up sessions, and sign or verify backup `auth_data`.
 - Client-Server key backup endpoints: create, get, update, and delete backup versions, and upload or download `/room_keys/keys`.
 - Server-side Megolm key backup: create and trust a backup version, upload and restore room keys, and store or fetch `m.megolm_backup.v1` through secret storage.
@@ -70,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build plan in `docs/plans/build-plan.md` covering Planned-for-v1 and Later spec rows, architecture, and v0.x / v1.0.0 release mapping. README and `docs/SPEC_SUPPORT.md` link the plan.
 - Running changelog convention documented in `AGENTS.md` and `CONTRIBUTING.md`: every pull request adds an Unreleased entry; a release moves those entries under the new version heading. No workflow may overwrite `CHANGELOG.md`.
 
-[Unreleased]: https://github.com/IMetZach/matcha/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/IMetZach/matcha/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/IMetZach/matcha/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/IMetZach/matcha/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/IMetZach/matcha/releases/tag/v1.0.0
