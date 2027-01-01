@@ -85,6 +85,19 @@ const (
 	MembershipBan    = "ban"
 )
 
+// Join rule values for m.room.join_rules.
+const (
+	JoinRulePublic          = "public"
+	JoinRuleInvite          = "invite"
+	JoinRuleKnock           = "knock"
+	JoinRuleRestricted      = "restricted"
+	JoinRuleKnockRestricted = "knock_restricted"
+	JoinRulePrivate         = "private"
+)
+
+// AllowRoomMembership is the restricted-join allow condition type.
+const AllowRoomMembership = "m.room_membership"
+
 // History visibility values.
 const (
 	HistoryInvited       = "invited"

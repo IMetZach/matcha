@@ -53,12 +53,25 @@ func (c *Client) CreateRoom(ctx context.Context, opts CreateRoomOptions) (id.Roo
 	return rid, nil
 }
 
+// JoinOptions configures a join or restricted join.
+type JoinOptions struct {
+	Via    []string
+	Reason string
+}
+
 // Join joins a room by ID or alias.
 func (c *Client) Join(ctx context.Context, roomIDOrAlias string, via []string) (id.RoomID, error) {
+	return c.JoinWithOptions(ctx, roomIDOrAlias, JoinOptions{Via: via})
+}
+
+// JoinWithOptions joins a room, including restricted and knock_restricted
+// rooms the homeserver allows. Via servers and an optional reason are sent
+// with the request. The homeserver evaluates restricted allow conditions.
+func (c *Client) JoinWithOptions(ctx context.Context, roomIDOrAlias string, opts JoinOptions) (id.RoomID, error) {
 	if err := c.requireSession(); err != nil {
 		return "", err
 	}
-	resp, err := c.api.Join(c.sessionCtx(ctx), roomIDOrAlias, via, "")
+	resp, err := c.api.Join(c.sessionCtx(ctx), roomIDOrAlias, opts.Via, opts.Reason)
 	if err != nil {
 		return "", err
 	}
@@ -67,6 +80,26 @@ func (c *Client) Join(ctx context.Context, roomIDOrAlias string, via []string) (
 		return "", fmt.Errorf("matcha: join room_id: %w", err)
 	}
 	_ = c.store.SetMembership(c.sessionCtx(ctx), rid, event.MembershipJoin)
+	return rid, nil
+}
+
+// Knock knocks on a room by ID or alias. Room versions 7 and later
+// support knock; knock_restricted needs a version that offers that rule.
+// Matcha does not refuse a version the homeserver accepts. Leave retracts
+// the knock.
+func (c *Client) Knock(ctx context.Context, roomIDOrAlias string, via []string, reason string) (id.RoomID, error) {
+	if err := c.requireSession(); err != nil {
+		return "", err
+	}
+	resp, err := c.api.Knock(c.sessionCtx(ctx), roomIDOrAlias, via, reason)
+	if err != nil {
+		return "", err
+	}
+	rid, err := id.ParseRoomID(resp.RoomID)
+	if err != nil {
+		return "", fmt.Errorf("matcha: knock room_id: %w", err)
+	}
+	_ = c.store.SetMembership(c.sessionCtx(ctx), rid, event.MembershipKnock)
 	return rid, nil
 }
 
@@ -242,17 +275,39 @@ func (c *Client) SetRoomAvatar(ctx context.Context, roomID id.RoomID, url string
 
 // JoinRules returns m.room.join_rules join_rule.
 func (c *Client) JoinRules(ctx context.Context, roomID id.RoomID) (string, error) {
-	ev, err := c.GetStateEvent(ctx, roomID, event.TypeJoinRules, "")
+	content, err := c.JoinRulesContent(ctx, roomID)
 	if err != nil {
 		return "", err
 	}
-	return ev.ContentString("join_rule"), nil
+	return content.JoinRule, nil
+}
+
+// JoinRulesContent returns m.room.join_rules, including restricted allow
+// conditions when present.
+func (c *Client) JoinRulesContent(ctx context.Context, roomID id.RoomID) (api.JoinRulesContent, error) {
+	ev, err := c.GetStateEvent(ctx, roomID, event.TypeJoinRules, "")
+	if err != nil {
+		return api.JoinRulesContent{}, err
+	}
+	var content api.JoinRulesContent
+	if len(ev.Content) > 0 {
+		if err := json.Unmarshal(ev.Content, &content); err != nil {
+			return api.JoinRulesContent{}, fmt.Errorf("matcha: join rules: %w", err)
+		}
+	}
+	return content, nil
 }
 
 // SetJoinRules sets m.room.join_rules. Restricted and knock rules are
 // sent as given; Matcha does not refuse a version the homeserver accepts.
 func (c *Client) SetJoinRules(ctx context.Context, roomID id.RoomID, rule string) error {
-	return c.setNamedState(ctx, roomID, event.TypeJoinRules, map[string]string{"join_rule": rule})
+	return c.SetJoinRulesContent(ctx, roomID, api.JoinRulesContent{JoinRule: rule})
+}
+
+// SetJoinRulesContent writes m.room.join_rules, including allow conditions
+// for restricted and knock_restricted rooms.
+func (c *Client) SetJoinRulesContent(ctx context.Context, roomID id.RoomID, content api.JoinRulesContent) error {
+	return c.setNamedState(ctx, roomID, event.TypeJoinRules, content)
 }
 
 // CanonicalAlias returns m.room.canonical_alias alias.
