@@ -41,6 +41,23 @@ type JoinResponse struct {
 	RoomID string `json:"room_id"`
 }
 
+// KnockResponse is the knock success body.
+type KnockResponse struct {
+	RoomID string `json:"room_id"`
+}
+
+// JoinRuleAllow is one restricted-join allow condition.
+type JoinRuleAllow struct {
+	Type   string `json:"type"`
+	RoomID string `json:"room_id"`
+}
+
+// JoinRulesContent is m.room.join_rules content, including restricted allow.
+type JoinRulesContent struct {
+	JoinRule string          `json:"join_rule"`
+	Allow    []JoinRuleAllow `json:"allow,omitempty"`
+}
+
 // ResolvedAlias is GET /directory/room/{roomAlias}.
 type ResolvedAlias struct {
 	RoomID  string   `json:"room_id"`
@@ -79,6 +96,31 @@ func (c *Client) Join(ctx context.Context, roomIDOrAlias string, via []string, r
 	}
 	var out JoinResponse
 	path := "/_matrix/client/v3/join/" + roomIDOrAlias
+	if _, err := c.Do(ctx, Request{
+		Method: http.MethodPost,
+		Path:   path,
+		Query:  q,
+		Auth:   true,
+		Body:   body,
+		Dest:   &out,
+	}); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Knock knocks on a room by ID or alias.
+func (c *Client) Knock(ctx context.Context, roomIDOrAlias string, via []string, reason string) (*KnockResponse, error) {
+	q := url.Values{}
+	for _, s := range via {
+		q.Add("via", s)
+	}
+	body := map[string]string{}
+	if reason != "" {
+		body["reason"] = reason
+	}
+	var out KnockResponse
+	path := "/_matrix/client/v3/knock/" + roomIDOrAlias
 	if _, err := c.Do(ctx, Request{
 		Method: http.MethodPost,
 		Path:   path,

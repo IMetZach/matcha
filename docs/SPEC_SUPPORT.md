@@ -103,8 +103,8 @@ These sections apply to every Client-Server client. They are not optional module
 | --- | --- | --- | --- |
 | Room versions 1–12 | [Room Versions](https://spec.matrix.org/v1.20/rooms/) | Implemented | All listed versions are stable. Default for new rooms is 12. Clients join rooms of any stable version the homeserver offers; they do not run federation state resolution. The minimum supported set stays an open decision. |
 | Create, join, leave, forget, invite | [Rooms](https://spec.matrix.org/v1.20/client-server-api/#rooms) | Implemented | Including join by ID or alias. |
-| Knocking | [Knocking on rooms](https://spec.matrix.org/v1.20/client-server-api/#knocking-on-rooms) | Later | Room versions 7+. |
-| Restricted join rules | [Restricted rooms](https://spec.matrix.org/v1.20/client-server-api/#restricted-rooms) | Later | Versions 8+ (`restricted`, `knock_restricted`). |
+| Knocking | [Knocking on rooms](https://spec.matrix.org/v1.20/client-server-api/#knocking-on-rooms) | Implemented | `POST /knock` by ID or alias. Leave retracts a knock. Room versions 7+. |
+| Restricted join rules | [Restricted rooms](https://spec.matrix.org/v1.20/client-server-api/#restricted-rooms) | Implemented | Versions 8+ (`restricted`, `knock_restricted`). Allow conditions are written on `m.room.join_rules`; join uses the usual `/join` path. |
 | Kick, ban, unban | [Room membership](https://spec.matrix.org/v1.20/client-server-api/#room-membership) | Implemented | Basic moderation a chat client exposes. |
 | Room aliases and directory listing | [Room aliases](https://spec.matrix.org/v1.20/client-server-api/#room-aliases), [Published room directory](https://spec.matrix.org/v1.20/client-server-api/#published-room-directory) | Implemented | Resolve and list aliases. Publishing to the public directory can wait. |
 | Public rooms | [Published room directory](https://spec.matrix.org/v1.20/client-server-api/#published-room-directory) | Later | Directory browse/search. |
