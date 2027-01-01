@@ -6,11 +6,25 @@ import (
 )
 
 const (
-	AuthPassword = "m.login.password"
-	AuthSSO      = "m.login.sso"
-	AuthDummy    = "m.login.dummy"
-	AuthOAuthUIA = "m.oauth"
+	AuthPassword          = "m.login.password"
+	AuthSSO               = "m.login.sso"
+	AuthDummy             = "m.login.dummy"
+	AuthOAuthUIA          = "m.oauth"
+	AuthRecaptcha         = "m.login.recaptcha"
+	AuthEmailIdentity     = "m.login.email.identity"
+	AuthMSISDN            = "m.login.msisdn"
+	AuthRegistrationToken = "m.login.registration_token"
+	AuthTerms             = "m.login.terms"
 )
+
+// ThreePIDCreds is the session used by email and MSISDN UIA stages and by
+// homeserver 3PID bind. Identity Service lookups stay with the host.
+type ThreePIDCreds struct {
+	SID           string `json:"sid"`
+	ClientSecret  string `json:"client_secret"`
+	IDServer      string `json:"id_server,omitempty"`
+	IDAccessToken string `json:"id_access_token,omitempty"`
+}
 
 // UIAFlow is one user-interactive authentication flow.
 type UIAFlow struct {
@@ -127,6 +141,47 @@ func SessionAuth(session string) AuthDict {
 // DummyAuth builds an m.login.dummy auth dict.
 func DummyAuth(session string) AuthDict {
 	return AuthDict{Type: AuthDummy, Session: session}
+}
+
+// RegistrationTokenAuth builds an m.login.registration_token auth dict.
+func RegistrationTokenAuth(token, session string) AuthDict {
+	return AuthDict{
+		Type:    AuthRegistrationToken,
+		Session: session,
+		Extra:   map[string]any{"token": token},
+	}
+}
+
+// TermsAuth builds an m.login.terms auth dict.
+func TermsAuth(session string) AuthDict {
+	return AuthDict{Type: AuthTerms, Session: session}
+}
+
+// RecaptchaAuth builds an m.login.recaptcha auth dict.
+func RecaptchaAuth(response, session string) AuthDict {
+	return AuthDict{
+		Type:    AuthRecaptcha,
+		Session: session,
+		Extra:   map[string]any{"response": response},
+	}
+}
+
+// EmailIdentityAuth builds an m.login.email.identity auth dict.
+func EmailIdentityAuth(creds ThreePIDCreds, session string) AuthDict {
+	return AuthDict{
+		Type:    AuthEmailIdentity,
+		Session: session,
+		Extra:   map[string]any{"threepid_creds": creds},
+	}
+}
+
+// MSISDNAuth builds an m.login.msisdn auth dict.
+func MSISDNAuth(creds ThreePIDCreds, session string) AuthDict {
+	return AuthDict{
+		Type:    AuthMSISDN,
+		Session: session,
+		Extra:   map[string]any{"threepid_creds": creds},
+	}
 }
 
 // FallbackURL returns the UIA fallback page for an unknown auth type.
