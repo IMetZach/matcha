@@ -88,7 +88,7 @@ These sections apply to every Client-Server client. They are not optional module
 | OAuth token revocation | [Token revocation](https://spec.matrix.org/v1.20/client-server-api/#token-revocation) | Implemented | Logout equivalent for OAuth sessions. |
 | OAuth 2.0 aware clients | [OAuth 2.0 aware clients](https://spec.matrix.org/v1.20/client-server-api/#oauth-20-aware-clients) | Implemented | Reads `oauth_aware_preferred`, SSO `action`, and the account-management URL from metadata. |
 | SSO client login | [SSO client login/authentication](https://spec.matrix.org/v1.20/client-server-api/#sso-client-loginauthentication) | Implemented | Builds the SSO redirect URL and completes `m.login.token` against a fake. |
-| Login token for another device | [`m.get_login_token` capability](https://spec.matrix.org/v1.20/client-server-api/#mget_login_token-capability) | Later | `POST /login/get_token`. Useful, not required for first login. |
+| Login token for another device | [`m.get_login_token` capability](https://spec.matrix.org/v1.20/client-server-api/#mget_login_token-capability) | Implemented | `POST /login/get_token` with UIA when the capability is enabled. |
 | Account registration | [Account registration](https://spec.matrix.org/v1.20/client-server-api/#account-registration) | Implemented | Legacy `/register` with UIA, username availability, and registration-token validity. OAuth registration happens in the homeserver web UI (`prompt=create`). |
 | Password change | [Password management](https://spec.matrix.org/v1.20/client-server-api/#password-management) | Implemented | Legacy UIA. OAuth accounts manage this in the homeserver UI. |
 | Account deactivation | [Account deactivation](https://spec.matrix.org/v1.20/client-server-api/#account-deactivation) | Implemented | Same split as password change. Deactivation clears the session and crypto store. |
@@ -172,7 +172,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Invite permission | [Invite permission](https://spec.matrix.org/v1.20/client-server-api/#invite-permission) | Later | Who may invite this user. |
 | Mutual rooms | [Mutual Rooms](https://spec.matrix.org/v1.20/client-server-api/#mutual-rooms) | Later | Shared-room listing. |
 | Server-side search | [Server Side Search](https://spec.matrix.org/v1.20/client-server-api/#server-side-search) | Later | `POST /search`. Encrypted search is a client-side index, also Later. |
-| OpenID | [OpenID](https://spec.matrix.org/v1.20/client-server-api/#openid) | Later | Issue an OpenID token for a third-party service. |
+| OpenID | [OpenID](https://spec.matrix.org/v1.20/client-server-api/#openid) | Implemented | Issue an OpenID token for a third-party service. |
 | Server notices | [Server Notices](https://spec.matrix.org/v1.20/client-server-api/#server-notices) | Later | Receive homeserver notices if they appear in sync; no special product work. |
 | Third-party invites | [Third-party invites](https://spec.matrix.org/v1.20/client-server-api/#third-party-invites) | Later | Invite by 3PID through the homeserver. |
 | Third-party networks | [Third-party Networks](https://spec.matrix.org/v1.20/client-server-api/#third-party-networks) | Out of scope | Bridged-network protocol listing is not needed for a client library. |
