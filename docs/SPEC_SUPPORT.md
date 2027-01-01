@@ -92,7 +92,7 @@ These sections apply to every Client-Server client. They are not optional module
 | Account registration | [Account registration](https://spec.matrix.org/v1.20/client-server-api/#account-registration) | Implemented | Legacy `/register` with UIA, username availability, and registration-token validity. OAuth registration happens in the homeserver web UI (`prompt=create`). |
 | Password change | [Password management](https://spec.matrix.org/v1.20/client-server-api/#password-management) | Implemented | Legacy UIA. OAuth accounts manage this in the homeserver UI. |
 | Account deactivation | [Account deactivation](https://spec.matrix.org/v1.20/client-server-api/#account-deactivation) | Implemented | Same split as password change. Deactivation clears the session and crypto store. |
-| 3PID add/bind | [Adding Account Administrative Contact Information](https://spec.matrix.org/v1.20/client-server-api/#adding-account-administrative-contact-information) | Later | Email/phone on the account. Identity Service lookups stay out of scope. |
+| 3PID add/bind | [Adding Account Administrative Contact Information](https://spec.matrix.org/v1.20/client-server-api/#adding-account-administrative-contact-information) | Implemented | Email/phone on the account through homeserver endpoints. Identity Service lookups stay out of scope. |
 | Appservice login | [Appservice Login](https://spec.matrix.org/v1.20/client-server-api/#appservice-login) | Out of scope | Application Service API, not a user client. |
 | Guest access | [Guest Access](https://spec.matrix.org/v1.20/client-server-api/#guest-access) | Out of scope | Not needed for LibNuri or Bento. |
 | Account locking and suspension | [Account moderation](https://spec.matrix.org/v1.20/client-server-api/#account-moderation) | Implemented | `M_USER_LOCKED` and `M_USER_SUSPENDED` surface as typed errors. A lock keeps the session and crypto store. No admin UI. |
@@ -169,12 +169,12 @@ These sections apply to every Client-Server client. They are not optional module
 | Profiles | [Profiles](https://spec.matrix.org/v1.20/client-server-api/#profiles) | Implemented | Read display name and avatar; set the local user's profile. |
 | User directory | [User Directory](https://spec.matrix.org/v1.20/client-server-api/#user-directory) | Later | Homeserver user search. |
 | Ignoring users | [Ignoring Users](https://spec.matrix.org/v1.20/client-server-api/#ignoring-users) | Later | `m.ignored_user_list`. |
-| Invite permission | [Invite permission](https://spec.matrix.org/v1.20/client-server-api/#invite-permission) | Later | Who may invite this user. |
+| Invite permission | [Invite permission](https://spec.matrix.org/v1.20/client-server-api/#invite-permission) | Implemented | `m.invite_permission_config` account data. |
 | Mutual rooms | [Mutual Rooms](https://spec.matrix.org/v1.20/client-server-api/#mutual-rooms) | Later | Shared-room listing. |
 | Server-side search | [Server Side Search](https://spec.matrix.org/v1.20/client-server-api/#server-side-search) | Later | `POST /search`. Encrypted search is a client-side index, also Later. |
 | OpenID | [OpenID](https://spec.matrix.org/v1.20/client-server-api/#openid) | Implemented | Issue an OpenID token for a third-party service. |
 | Server notices | [Server Notices](https://spec.matrix.org/v1.20/client-server-api/#server-notices) | Later | Receive homeserver notices if they appear in sync; no special product work. |
-| Third-party invites | [Third-party invites](https://spec.matrix.org/v1.20/client-server-api/#third-party-invites) | Later | Invite by 3PID through the homeserver. |
+| Third-party invites | [Third-party invites](https://spec.matrix.org/v1.20/client-server-api/#third-party-invites) | Implemented | Invite by 3PID through the homeserver. |
 | Third-party networks | [Third-party Networks](https://spec.matrix.org/v1.20/client-server-api/#third-party-networks) | Out of scope | Bridged-network protocol listing is not needed for a client library. |
 | Moderation policy lists | [Moderation policy lists](https://spec.matrix.org/v1.20/client-server-api/#moderation-policy-lists) | Later | Consume lists if the app wants them; not a v1 library requirement. |
 | Policy servers | [Policy Servers](https://spec.matrix.org/v1.20/client-server-api/#policy-servers) | Out of scope | Server-side policy signing. |

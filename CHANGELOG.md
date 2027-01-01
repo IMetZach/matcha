@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Homeserver 3PID list, add, bind, delete, and unbind; invite-permission account data; and third-party invites through the homeserver. Identity Service lookups stay out of scope.
+
 ## [1.1.0] - 2026-12-31
 
 ### Changed
