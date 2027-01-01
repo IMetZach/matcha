@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Legacy account registration: username availability, registration-token validity, `/register` with UIA (dummy, registration token, and terms), and homeserver email or MSISDN requestToken for registration.
 - Megolm key-backup cryptography for `m.megolm_backup.v1.curve25519-aes-sha2`: encrypt and decrypt backed-up sessions, and sign or verify backup `auth_data`.
 - Client-Server key backup endpoints: create, get, update, and delete backup versions, and upload or download `/room_keys/keys`.
 - Server-side Megolm key backup: create and trust a backup version, upload and restore room keys, and store or fetch `m.megolm_backup.v1` through secret storage.
