@@ -90,12 +90,12 @@ These sections apply to every Client-Server client. They are not optional module
 | SSO client login | [SSO client login/authentication](https://spec.matrix.org/v1.20/client-server-api/#sso-client-loginauthentication) | Implemented | Builds the SSO redirect URL and completes `m.login.token` against a fake. |
 | Login token for another device | [`m.get_login_token` capability](https://spec.matrix.org/v1.20/client-server-api/#mget_login_token-capability) | Later | `POST /login/get_token`. Useful, not required for first login. |
 | Account registration | [Account registration](https://spec.matrix.org/v1.20/client-server-api/#account-registration) | Implemented | Legacy `/register` with UIA, username availability, and registration-token validity. OAuth registration happens in the homeserver web UI (`prompt=create`). |
-| Password change | [Password management](https://spec.matrix.org/v1.20/client-server-api/#password-management) | Later | Legacy UIA. OAuth accounts manage this in the homeserver UI. |
-| Account deactivation | [Account deactivation](https://spec.matrix.org/v1.20/client-server-api/#account-deactivation) | Later | Same split as password change. |
+| Password change | [Password management](https://spec.matrix.org/v1.20/client-server-api/#password-management) | Implemented | Legacy UIA. OAuth accounts manage this in the homeserver UI. |
+| Account deactivation | [Account deactivation](https://spec.matrix.org/v1.20/client-server-api/#account-deactivation) | Implemented | Same split as password change. Deactivation clears the session and crypto store. |
 | 3PID add/bind | [Adding Account Administrative Contact Information](https://spec.matrix.org/v1.20/client-server-api/#adding-account-administrative-contact-information) | Later | Email/phone on the account. Identity Service lookups stay out of scope. |
 | Appservice login | [Appservice Login](https://spec.matrix.org/v1.20/client-server-api/#appservice-login) | Out of scope | Application Service API, not a user client. |
 | Guest access | [Guest Access](https://spec.matrix.org/v1.20/client-server-api/#guest-access) | Out of scope | Not needed for LibNuri or Bento. |
-| Account locking and suspension | [Account moderation](https://spec.matrix.org/v1.20/client-server-api/#account-moderation) | Later | Handle `M_USER_LOCKED` / `M_USER_SUSPENDED` as error states; no admin UI. |
+| Account locking and suspension | [Account moderation](https://spec.matrix.org/v1.20/client-server-api/#account-moderation) | Implemented | `M_USER_LOCKED` and `M_USER_SUSPENDED` surface as typed errors. A lock keeps the session and crypto store. No admin UI. |
 
 ## Rooms, versions, and state
 
