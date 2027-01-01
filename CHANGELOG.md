@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Knock on rooms (`POST /knock`) and restricted join options, including `restricted` and `knock_restricted` allow conditions.
+- Published room directory browse and search, directory visibility, peek-style room summaries, and world-readable room previews through `/messages`.
 
 ## [1.2.0] - 2027-01-01
 
